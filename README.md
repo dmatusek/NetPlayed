@@ -132,6 +132,16 @@ npm i @resvg/resvg-js@2.6.2
 node tools/render-icon.js media/icon.svg media
 ```
 
+### Social preview
+
+`media/social-preview.png` (1280×640) is the GitHub social preview
+(Settings → General → Social preview). Regenerate with:
+
+```
+npm i @resvg/resvg-js@2.6.2 @expo-google-fonts/inter@0.2.3
+node tools/render-social.js media node_modules/@expo-google-fonts/inter
+```
+
 ## Build & release (Linux)
 
 Requires only `bash`, `python3` and `git`.
