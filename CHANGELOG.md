@@ -9,6 +9,8 @@ section into the new version.
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-02
+
 ### Added
 - Languages: English, German, French and Russian. The addon follows the
   game language; another one can be picked under Settings → Language and
@@ -50,6 +52,7 @@ First release.
 - Slash commands `/np` and `/netplayed`.
 - English and German localization.
 
-[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.2.1...HEAD
+[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/dmatusek/NetPlayed/compare/v0.2.1...v0.3.0
 [0.2.1]: https://github.com/dmatusek/NetPlayed/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/dmatusek/NetPlayed/releases/tag/v0.2.0

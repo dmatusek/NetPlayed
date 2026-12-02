@@ -2,7 +2,7 @@
 ## Title: NetPlayed
 ## Notes: AFK & played time per level and character: net leveling time without AFK, plus flight, dungeon and gold.
 ## Notes-deDE: AFK- & Spielzeit (/played) pro Level und Charakter: Netto-Levelzeit ohne AFK, dazu Flug, Dungeon und Gold.
-## Version: 0.2.1
+## Version: 0.3.0
 ## SavedVariables: NetPlayedDB
 ## IconTexture: Interface\AddOns\NetPlayed\media\icon
 ## AddonCompartmentFunc: NetPlayed_OnAddonCompartmentClick
