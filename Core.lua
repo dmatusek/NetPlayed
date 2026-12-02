@@ -20,7 +20,7 @@ end
 -- (e.g. AFK inside a dungeon counts for both).
 ns.CATEGORIES = {
   "afk", "flight", "dungeon", "raid", "pvp", "scenario",
-  "combat", "dead", "resting", "mounted",
+  "combat", "dead", "resting", "mounted", "crafting",
 }
 
 -- Rows shown in the display / overview. "played", "net" and "active" are
@@ -52,6 +52,7 @@ ns.ROWS = {
   Row("dead",      "DEAD"),
   Row("resting",   "RESTING"),
   Row("mounted",   "MOUNTED"),
+  Row("crafting",  "CRAFTING"),
   Row("gold",      "GOLD",       "money"),
   Row("goldSpent", "GOLD_SPENT", "money"),
 }
@@ -80,6 +81,7 @@ local DEFAULTS = {
     played = true, net = true, active = false, afk = true, flight = true,
     dungeon = true, raid = false, pvp = false, scenario = false,
     combat = false, dead = false, resting = false, mounted = false,
+    crafting = true,
     gold = true, goldSpent = false,
   },
   columns = { level = true, total = true, session = false },
@@ -357,6 +359,16 @@ end
 --------------------------------------------------------------------------------
 
 local state = {}
+
+-- True while the player casts a profession recipe (also "Create all" with the
+-- profession window closed). UnitCastingInfo returns isTradeSkill as 6th value.
+local function IsCraftingCast()
+  if not UnitCastingInfo then return false end
+  local ok, isTradeSkill = pcall(function()
+    return select(6, UnitCastingInfo("player")) == true
+  end)
+  return ok and isTradeSkill or false
+end
 function ns.SampleState()
   local inInstance, instType = false, "none"
   if IsInInstance then
@@ -374,6 +386,7 @@ function ns.SampleState()
   state.dead     = Safe(UnitIsDeadOrGhost, "player")
   state.resting  = Safe(IsResting)
   state.mounted  = Safe(IsMounted) and not state.flight
+  state.crafting = ns.professionOpen or IsCraftingCast()
   return state
 end
 
@@ -409,7 +422,7 @@ end
 ns.ACTIVITY_EVENTS = {
   "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "UNIT_SPELLCAST_SENT",
   "GOSSIP_SHOW", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
-  "MERCHANT_SHOW", "LOOT_OPENED",
+  "MERCHANT_SHOW", "LOOT_OPENED", "TRADE_SKILL_SHOW",
 }
 for _, ev in ipairs(ns.ACTIVITY_EVENTS) do ns.ACTIVITY_LOOKUP[ev] = true end
 
@@ -601,6 +614,8 @@ NP:RegisterEvent("MAIL_SHOW")
 NP:RegisterEvent("MAIL_CLOSED")
 NP:RegisterEvent("TRADE_SHOW")
 NP:RegisterEvent("TRADE_CLOSED")
+NP:RegisterEvent("TRADE_SKILL_SHOW")
+NP:RegisterEvent("TRADE_SKILL_CLOSE")
 
 NP:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
@@ -638,6 +653,11 @@ NP:SetScript("OnEvent", function(_, event, ...)
 
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     if ns.UpdateDisplayVisibility then ns.UpdateDisplayVisibility() end
+
+  elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_CLOSE" then
+    -- Profession window open/closed (opening it also counts as activity).
+    ns.professionOpen = (event == "TRADE_SKILL_SHOW")
+    if ns.professionOpen then MarkActivity() end
 
   elseif ns.ACTIVITY_LOOKUP[event] then
     MarkActivity()

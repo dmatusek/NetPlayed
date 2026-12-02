@@ -6,7 +6,7 @@
 
 - **Played, AFK and net time** for the current level, the whole character and the current session
 - **Per-level history** with played, net and AFK time and the date each level was finished, plus the average per level
-- **More time categories**: flight, dungeon, raid, PvP, scenario, combat, dead, resting, mounted
+- **More time categories**: flight, dungeon, raid, PvP, scenario, combat, dead, resting, mounted, crafting
 - **Gold tracking**: gold earned and spent per level (mail and trades are ignored)
 - **All characters at a glance**: total played, AFK and gold across your account
 - **Exact /played sync** with the server at login and on level up, without chat spam

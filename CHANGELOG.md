@@ -9,6 +9,10 @@ section into the new version.
 
 ## [Unreleased]
 
+### Added
+- New time category "Professions (crafting)": counts while the profession window
+  is open or a recipe is being crafted (also "Create all" with the window closed).
+
 ## [0.3.0] - 2026-12-02
 
 ### Added

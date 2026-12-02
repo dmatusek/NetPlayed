@@ -49,6 +49,7 @@ Categories can overlap (AFK inside a dungeon counts for both).
 | Dead/Ghost | dead or running as a ghost | `UnitIsDeadOrGhost` |
 | Resting | inn / capital city | `IsResting` |
 | Mounted | mounted (not on a flight) | `IsMounted` |
+| Professions (crafting) | profession window open or casting a recipe | `TRADE_SKILL_SHOW`/`_CLOSE`, `UnitCastingInfo` |
 | Gold earned | sum of all money gains | `PLAYER_MONEY` |
 | Gold spent | sum of all money losses | `PLAYER_MONEY` |
 

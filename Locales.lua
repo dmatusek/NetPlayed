@@ -58,6 +58,7 @@ strings.enUS = {
   ROW_DEAD          = "Dead/Ghost",
   ROW_RESTING       = "Resting (inn/city)",
   ROW_MOUNTED       = "Mounted",
+  ROW_CRAFTING      = "Professions (crafting)",
   ROW_GOLD          = "Gold earned",
   ROW_GOLD_SPENT    = "Gold spent",
 
@@ -74,6 +75,7 @@ strings.enUS = {
   SHORT_DEAD        = "Dead",
   SHORT_RESTING     = "Resting",
   SHORT_MOUNTED     = "Mounted",
+  SHORT_CRAFTING    = "Crafting",
   SHORT_GOLD        = "Gold +",
   SHORT_GOLD_SPENT  = "Gold -",
 
@@ -162,6 +164,7 @@ strings.deDE = {
   ROW_DEAD          = "Tot/Geist",
   ROW_RESTING       = "Ausruhen (Gasthaus/Stadt)",
   ROW_MOUNTED       = "Reittier",
+  ROW_CRAFTING      = "Berufe (Handwerk)",
   ROW_GOLD          = "Gold eingenommen",
   ROW_GOLD_SPENT    = "Gold ausgegeben",
 
@@ -178,6 +181,7 @@ strings.deDE = {
   SHORT_DEAD        = "Tot",
   SHORT_RESTING     = "Ausruhen",
   SHORT_MOUNTED     = "Reittier",
+  SHORT_CRAFTING    = "Handwerk",
   SHORT_GOLD        = "Gold +",
   SHORT_GOLD_SPENT  = "Gold -",
 
@@ -263,6 +267,7 @@ strings.frFR = {
   ROW_DEAD          = "Mort/fantôme",
   ROW_RESTING       = "Au repos (auberge/ville)",
   ROW_MOUNTED       = "Sur une monture",
+  ROW_CRAFTING      = "Métiers (artisanat)",
   ROW_GOLD          = "Or gagné",
   ROW_GOLD_SPENT    = "Or dépensé",
 
@@ -279,6 +284,7 @@ strings.frFR = {
   SHORT_DEAD        = "Mort",
   SHORT_RESTING     = "Repos",
   SHORT_MOUNTED     = "Monture",
+  SHORT_CRAFTING    = "Artisanat",
   SHORT_GOLD        = "Or +",
   SHORT_GOLD_SPENT  = "Or -",
 
@@ -364,6 +370,7 @@ strings.ruRU = {
   ROW_DEAD          = "Мёртв/призрак",
   ROW_RESTING       = "Отдых (таверна/город)",
   ROW_MOUNTED       = "Верхом",
+  ROW_CRAFTING      = "Профессии (ремесло)",
   ROW_GOLD          = "Получено золота",
   ROW_GOLD_SPENT    = "Потрачено золота",
 
@@ -380,6 +387,7 @@ strings.ruRU = {
   SHORT_DEAD        = "Мёртв",
   SHORT_RESTING     = "Отдых",
   SHORT_MOUNTED     = "Верхом",
+  SHORT_CRAFTING    = "Ремесло",
   SHORT_GOLD        = "Золото +",
   SHORT_GOLD_SPENT  = "Золото -",
 
