@@ -1,0 +1,22 @@
+# NetPlayed – AFK & Played Time per Level
+
+**How long did that level really take?** `/played` counts every minute you were AFK. NetPlayed tracks your played time per level and per character and subtracts the AFK time, so you see your **net leveling time**.
+
+## Features
+
+- **Played, AFK and net time** for the current level, the whole character and the current session
+- **Per-level history** with played, net and AFK time and the date each level was finished, plus the average per level
+- **More time categories**: flight, dungeon, raid, PvP, scenario, combat, dead, resting, mounted
+- **Gold tracking**: gold earned and spent per level (mail and trades are ignored)
+- **All characters at a glance**: total played, AFK and gold across your account
+- **Exact /played sync** with the server at login and on level up, without chat spam
+- **Fully configurable**: choose which rows and columns to show, display and window scale
+- **Lightweight and clean**: a small text display, no clutter
+
+## How to use
+
+- `/np` opens the overview window, or click the minimap button
+- Drag the small display with the left mouse button, right-click it to open the window
+- Pick what you want to see under **Settings**
+
+Made for **WoW Forever**.

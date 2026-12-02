@@ -1,165 +1,161 @@
 # NetPlayed – AFK & Played Time per Level
 
-WoW-Addon für **WoW Forever** (Midnight-Schnittstelle, Interface `16001`).
-Erfasst pro Charakter und pro Level die Spielzeit (`/played`), die AFK-Zeit
-und die **Netto-Levelzeit ohne AFK** sowie weitere Zeiten wie Flug und Dungeon
-und das eingenommene Gold.
-
-> Tracks /played per level and character and subtracts AFK time. Net leveling
-> time, AFK time, flight, dungeon and gold tracking. WoW Forever.
+World of Warcraft addon for **WoW Forever** (Midnight API, interface `16001`).
+Tracks `/played` per level and per character and subtracts AFK time, so you see
+your **net leveling time**. It also tracks flight, dungeon and other time
+categories plus gold earned and spent.
 
 ## Installation
 
-Den Ordner `NetPlayed` (dieses Repo) nach `World of Warcraft/<Client>/Interface/AddOns/NetPlayed` kopieren oder klonen.
-Der Ordnername muss `NetPlayed` heißen.
+Copy or clone this folder to `World of Warcraft/<client>/Interface/AddOns/NetPlayed`.
+The folder must be named `NetPlayed`.
 
-Falls der Client das Addon als „veraltet“ markiert, die Zeile `## Interface:` in
-`NetPlayed.toc` an den Wert von `/dump select(4, GetBuildInfo())` anpassen.
+If the client marks the addon as out of date, set `## Interface:` in
+`NetPlayed.toc` to the value of `/dump select(4, GetBuildInfo())`.
 
-## Was wird erfasst?
+## What is tracked
 
-Alle Kategorien werden **immer** erfasst. Über die Einstellungen legst du nur
-fest, was angezeigt wird. Kategorien können sich überschneiden: AFK in einem
-Dungeon zählt also für beide.
+All categories are **always** tracked; the settings only control what is shown.
+Categories can overlap (AFK inside a dungeon counts for both).
 
-| Zeile | Bedeutung | Quelle |
+| Row | Meaning | Source |
 |---|---|---|
-| Gespielt | wie `/played` (gesamt / aktuelles Level) | `TIME_PLAYED_MSG`, dazwischen hochgezählt |
-| Netto (ohne AFK) | Gespielt − AFK | berechnet |
-| Aktiv (ohne AFK & Flug) | Gespielt − AFK − Flug | berechnet |
-| AFK | AFK-Flag gesetzt | `UnitIsAFK` |
-| Flug | Flugmeister-Flug | `UnitOnTaxi` |
-| Dungeon | 5er-Instanz | `IsInInstance` = `party` |
-| Schlachtzug | Raid-Instanz | `raid` |
-| PvP | Schlachtfeld / Arena | `pvp` / `arena` |
-| Szenario/Tiefe | Szenarien (und Tiefen, falls vorhanden) | `scenario` |
-| Kampf | im Kampf | `UnitAffectingCombat` |
-| Tot/Geist | tot oder als Geist unterwegs | `UnitIsDeadOrGhost` |
-| Erholung | Gasthaus / Hauptstadt | `IsResting` |
-| Reittier | aufgesessen (ohne Flug) | `IsMounted` |
-| Gold eingenommen | Summe aller Goldzuwächse | `PLAYER_MONEY` |
-| Gold ausgegeben | Summe aller Goldabgänge | `PLAYER_MONEY` |
+| Played | like `/played` (total / current level) | `TIME_PLAYED_MSG`, counted up in between |
+| Net (w/o AFK) | Played − AFK | derived |
+| Active (w/o AFK & flight) | Played − AFK − flight | derived |
+| AFK | AFK flag set | `UnitIsAFK` |
+| Flight | flight master flight | `UnitOnTaxi` |
+| Dungeon | 5-player instance | `IsInInstance` = `party` |
+| Raid | raid instance | `raid` |
+| PvP | battleground / arena | `pvp` / `arena` |
+| Scenario/Delve | scenarios (and delves, if present) | `scenario` |
+| Combat | in combat | `UnitAffectingCombat` |
+| Dead/Ghost | dead or running as a ghost | `UnitIsDeadOrGhost` |
+| Resting | inn / capital city | `IsResting` |
+| Mounted | mounted (not on a flight) | `IsMounted` |
+| Gold earned | sum of all money gains | `PLAYER_MONEY` |
+| Gold spent | sum of all money losses | `PLAYER_MONEY` |
 
-Gold aus Briefkasten und Handel wird standardmäßig ignoriert (einstellbar),
-damit Gold von Twinks die Werte nicht verfälscht. Das aktuelle Gold jedes
-Charakters wird ebenfalls gespeichert.
+Every row exists in three scopes: **Level** (current level), **Total**
+(character) and **Session** (since login).
 
-Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
-**Gesamt** (Charakter) und **Sitzung** (seit dem Login).
+Gold from the mailbox and from trades is ignored by default (configurable), so
+money sent between alts does not distort the numbers. The current gold of each
+character is stored as well.
 
-### Hinweise zur Genauigkeit
+### Accuracy
 
-- **Gespielt** wird beim Login und nach jedem Levelaufstieg still mit dem Server
-  abgeglichen und ist damit exakt.
-- **AFK und die anderen Kategorien** werden erst ab der Installation erfasst.
-  Ein Level, das schon vor der Installation begonnen hat, ist in der Übersicht
-  mit `*` markiert und fließt nicht in den Level-Durchschnitt ein.
-- **Auto-AFK-Vorlauf**: Das Spiel setzt dich erst nach 5 Minuten Inaktivität
-  auf AFK. Mit der Option „Auto-AFK-Vorlauf als AFK zählen“ werden diese
-  5 Minuten nachträglich als AFK gezählt. Die Option ist standardmäßig aus.
+- **Played** is synced silently with the server at login and after every level
+  up, so it is exact.
+- **AFK and all other categories** are only tracked from installation on. A level
+  that started before the addon was installed is marked with `*` in the overview
+  and is excluded from the per-level average.
+- **Auto-AFK delay**: the game only flags you AFK after 5 minutes of inactivity.
+  The option "Count auto-AFK delay as AFK" adds those 5 minutes retroactively.
+  It is off by default.
 
-## Bedienung
+## Usage
 
-- **Anzeige**: ein kleiner Textblock, per Linksklick verschiebbar. Rechtsklick
-  öffnet das Übersichtsfenster.
-- **Übersichtsfenster** (`/np`):
-  - **Charaktere**: links alle Charaktere mit Gesamtzeit und AFK, oben die Summe
-    über alle Charaktere (inkl. Gold). Rechts eine Tabelle pro Level, das
-    aktuelle Level oben, mit Gespielt, Netto, AFK, weiteren eingeblendeten
-    Kategorien und dem Abschlussdatum. Spaltenköpfe und eine Summenzeile
-    bleiben beim Scrollen stehen. Darunter der Durchschnitt pro
-    abgeschlossenem Level.
-  - **Einstellungen**: welche Zeilen und Spalten angezeigt werden, Prozentwerte,
-    Anzeige fixieren oder im Kampf ausblenden, Minimap-Button usw. Dazu je ein
-    Regler für die Skalierung von Anzeige und Fenster. 100 % entspricht der
-    aktuellen UI-Skalierung des Spiels, die Regler passen sich also an, wenn
-    du die UI-Skalierung änderst.
-- **Minimap-Button** mit dem Addon-Icon: Linksklick öffnet das Fenster,
-  Rechtsklick die Einstellungen, Ziehen verschiebt den Button am Minimap-Rand.
-- Auch erreichbar über das Addon-Menü an der Minimap (falls vom Client
-  unterstützt) und über Esc → Optionen → AddOns.
+- **Display**: a small text block, drag with left click, right click opens the
+  window.
+- **Window** (`/np`):
+  - **Characters**: all characters with total and AFK time on the left, the sum
+    over all characters (incl. gold) on top. On the right a per-level table,
+    newest level first, with played, net, AFK, further enabled categories and the
+    date the level was finished. Column headers and a sum line stay fixed while
+    scrolling. Below it the average per finished level.
+  - **Settings**: which rows and columns are shown, percentages, lock or hide the
+    display in combat, minimap button, and sliders for display and window scale.
+    100 % equals your current UI scale, so both follow when you change it.
+- **Minimap button** with the addon icon: left click opens the window, right
+  click the settings, drag moves it around the minimap.
+- Also available via the addon compartment (if the client supports it) and
+  Esc → Options → AddOns.
 
-### Befehle
+### Commands
 
 ```
-/np                 Übersichtsfenster öffnen/schließen
-/np hud             Anzeige ein-/ausblenden
-/np lock            Anzeige fixieren/lösen
-/np config          Einstellungen öffnen
-/np played          Zusammenfassung in den Chat
-/np scale 1.2       Skalierung der Anzeige (0.5–2, 1 = UI-Skalierung)
-/np reset session   Sitzungswerte zurücksetzen
-/np reset hud       Anzeigeposition zurücksetzen
-/np name            erkannten Charakternamen und alle Namensquellen anzeigen
+/np                 open/close the window
+/np hud             show/hide the display
+/np lock            lock/unlock the display
+/np config          open settings
+/np played          print a summary to chat
+/np scale 1.2       display scale (0.5–2, 1 = UI scale)
+/np reset session   reset session values
+/np reset hud       reset display position
+/np name            show the detected character name and all name sources
 ```
 
-### Charakternamen (Vor- und Nachname)
+### Character names (first and last name)
 
-In WoW Forever haben Charaktere Vor- und Nachnamen. Die klassische API liefert
-teils nur den Vornamen. Deshalb prüft das Addon mehrere Quellen
-(`UnitName`, `UnitFullName`, `GetUnitName`, Namensfeld im Spielerfenster) und
-nimmt den ersten Wert der Form „Vorname Nachname“. Wird der volle Name erst
-später erkannt, werden die bisher unter dem Vornamen gespeicherten Daten
-automatisch übernommen. `/np name` zeigt, welche Quelle was liefert.
+WoW Forever characters have a first and a last name. The classic APIs partly
+return only the first name (the last name comes as second return value of
+`UnitName`). The addon therefore checks several sources (`UnitName`,
+`UnitFullName`, `GetUnitName`, the player frame) and uses the first value of the
+form "First Last". If the full name is only detected later, data stored under
+the first name is migrated automatically. `/np name` shows what each source
+returns.
 
-## Daten
+## Data
 
-Gespeichert wird accountweit in `WTF/Account/<ACCOUNT>/SavedVariables/NetPlayed.lua`
-(`NetPlayedDB`). Darin liegen die Einstellungen und alle Charaktere mit ihren
-Gesamtwerten und Levelwerten.
+Stored account-wide in `WTF/Account/<ACCOUNT>/SavedVariables/NetPlayed.lua`
+(`NetPlayedDB`): settings and all characters with their total and per-level
+values.
 
-## Dateien
+## Files
 
 ```
-NetPlayed.toc      Addon-Metadaten
-Locales.lua        Texte (Deutsch / Englisch)
-Core.lua           Datenmodell, Zeiterfassung, /played-Abgleich, Slash-Befehle
-UI/Widgets.lua     Kleine UI-Helfer (mit Fallbacks, falls Templates fehlen)
-UI/Display.lua     Die kompakte Anzeige
-UI/Minimap.lua     Minimap-Button
-UI/MainWindow.lua  Übersichtsfenster und Einstellungen
+NetPlayed.toc      addon metadata
+Locales.lua        texts (English / German)
+Core.lua           data model, time tracking, /played sync, slash commands
+UI/Widgets.lua     small UI helpers (with fallbacks if templates are missing)
+UI/Display.lua     the compact display
+UI/Minimap.lua     minimap button
+UI/MainWindow.lua  overview window and settings
+media/             icons (SVG sources, CurseForge PNGs, in-game TGAs)
+tools/             build and icon scripts
+CURSEFORGE.md      project description for CurseForge
 ```
 
 ## Icon
 
-`media/icon.svg` ist die Vorlage, `media/icon-transparent.svg` die Variante
-ohne Hintergrund. Für CurseForge gibt es `media/icon-400-transparent.png`
-(empfohlen) und `media/icon-400.png` (mit dunklem Hintergrund).
-`media/icon.tga` ist das Ingame-Icon für die Addon-Liste (64×64, in der TOC
-eingebunden), `media/icon-transparent.tga` wird im Fenstertitel, in den
-Einstellungen, im Minimap-Button und in Chatmeldungen verwendet.
-Neu erzeugen mit:
+`media/icon.svg` is the source, `media/icon-transparent.svg` the variant without
+background. For CurseForge use `media/icon-400-transparent.png` (recommended) or
+`media/icon-400.png` (dark background). `media/icon.tga` is the in-game icon for
+the addon list (64×64, set in the TOC); `media/icon-transparent.tga` is used in
+the window title, settings, minimap button and chat messages.
+Regenerate with:
 
 ```
 npm i @resvg/resvg-js@2.6.2
 node tools/render-icon.js media/icon.svg media
 ```
 
-## Build & Release (Linux)
+## Build & release (Linux)
 
-Benötigt nur `bash`, `python3` und `git`.
-
-```
-tools/build.sh package            Zip bauen: dist/NetPlayed-<version>.zip
-tools/build.sh install [DIR]      bauen und in den AddOns-Ordner entpacken
-                                  (DIR oder Umgebungsvariable WOW_ADDONS)
-tools/build.sh release X.Y.Z      Version in TOC setzen, committen, Tag vX.Y.Z pushen
-tools/build.sh clean              dist/ löschen
-```
-
-Die Zip enthält nur den Ordner `NetPlayed/` mit TOC, allen in der TOC
-gelisteten Dateien und `media/*.tga`. Das Skript bricht ab, wenn eine in der
-TOC gelistete Datei fehlt, und warnt bei Lua-Dateien, die nicht in der TOC stehen.
-
-Geplant: Beim Push eines Tags `v*` baut GitHub Actions
-(`.github/workflows/release.yml`, noch nicht eingecheckt) die Zip und hängt sie
-an ein GitHub-Release. Der Upload zu CurseForge erfolgt
-(noch) manuell mit dieser Zip, als Spielversion „WoW Forever“ wählen.
-
-Typischer Ablauf:
+Requires only `bash`, `python3` and `git`.
 
 ```
-export WOW_ADDONS="$HOME/Games/wow-forever/Interface/AddOns"   # Pfad anpassen
-tools/build.sh install            # testen, im Spiel /reload
-tools/build.sh release 0.2.0      # veröffentlichen
+tools/build.sh package            build dist/NetPlayed-<version>.zip
+tools/build.sh install [DIR]      build and unpack into your AddOns folder
+                                  (DIR or environment variable WOW_ADDONS)
+tools/build.sh release X.Y.Z      set TOC version, commit, push tag vX.Y.Z, build zip
+tools/build.sh clean              remove dist/
+```
+
+The zip contains only the `NetPlayed/` folder with the TOC, every file listed in
+the TOC and `media/*.tga`. The build fails if a file listed in the TOC is
+missing and warns about Lua files that are not listed in the TOC.
+
+Upload the zip to CurseForge manually and select "WoW Forever" as game version.
+Planned: a GitHub Actions workflow (`.github/workflows/release.yml`, not yet
+checked in) that builds the zip and attaches it to a GitHub release when a `v*`
+tag is pushed.
+
+Typical flow:
+
+```
+export WOW_ADDONS="$HOME/Games/wow-forever/Interface/AddOns"   # adjust path
+tools/build.sh install            # test, then /reload in game
+tools/build.sh release 0.2.0      # publish
 ```
