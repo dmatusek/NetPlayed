@@ -360,8 +360,9 @@ end
 
 local state = {}
 
--- True while the player casts a profession recipe (also "Create all" with the
--- profession window closed). UnitCastingInfo returns isTradeSkill as 6th value.
+-- True only while a profession recipe is actually being crafted (the cast bar
+-- is running), also during "Create all". An open profession window alone does
+-- not count. UnitCastingInfo returns isTradeSkill as 6th value.
 local function IsCraftingCast()
   if not UnitCastingInfo then return false end
   local ok, isTradeSkill = pcall(function()
@@ -386,7 +387,7 @@ function ns.SampleState()
   state.dead     = Safe(UnitIsDeadOrGhost, "player")
   state.resting  = Safe(IsResting)
   state.mounted  = Safe(IsMounted) and not state.flight
-  state.crafting = ns.professionOpen or IsCraftingCast()
+  state.crafting = IsCraftingCast()
   return state
 end
 
@@ -614,8 +615,6 @@ NP:RegisterEvent("MAIL_SHOW")
 NP:RegisterEvent("MAIL_CLOSED")
 NP:RegisterEvent("TRADE_SHOW")
 NP:RegisterEvent("TRADE_CLOSED")
-NP:RegisterEvent("TRADE_SKILL_SHOW")
-NP:RegisterEvent("TRADE_SKILL_CLOSE")
 
 NP:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
@@ -653,11 +652,6 @@ NP:SetScript("OnEvent", function(_, event, ...)
 
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     if ns.UpdateDisplayVisibility then ns.UpdateDisplayVisibility() end
-
-  elseif event == "TRADE_SKILL_SHOW" or event == "TRADE_SKILL_CLOSE" then
-    -- Profession window open/closed (opening it also counts as activity).
-    ns.professionOpen = (event == "TRADE_SKILL_SHOW")
-    if ns.professionOpen then MarkActivity() end
 
   elseif ns.ACTIVITY_LOOKUP[event] then
     MarkActivity()
