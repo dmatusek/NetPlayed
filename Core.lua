@@ -72,7 +72,7 @@ local DEFAULTS = {
   silentPlayed = true,
   afkLead     = false,
   goldIgnoreMailTrade = true,
-  language    = "auto", -- "auto" = game language, or enUS/deDE/frFR/plPL/ruRU
+  language    = "auto", -- "auto" = game language, or enUS/deDE/frFR/ruRU
   hudScale    = 1,    -- relative to the UI scale (1 = same as the rest of the UI)
   windowScale = 1,
   minimap     = { show = true, angle = 200 },

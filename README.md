@@ -103,15 +103,14 @@ returns.
 
 ## Languages
 
-English, German, French, Polish and Russian. By default the addon uses the
+English, German, French and Russian. By default the addon uses the
 language of the game client (English if the client language is not supported).
 Settings → Language switches it; a UI reload applies the change everywhere.
 
 Terms follow the official WoW Forever client texts (GlobalStrings, see
 [Ketho/BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever/Resources/GlobalStrings)),
 e.g. German "Stufe", French "JcJ", "ABS", "Donjon", "Gouffre", Russian
-"Подземелье", "Вылазка". There is no official Polish client, so Polish uses
-common terms of the Polish WoW community. Strings live in `Locales.lua`;
+"Подземелье", "Вылазка". Strings live in `Locales.lua`;
 missing keys fall back to English.
 
 ## Data
@@ -124,7 +123,7 @@ values.
 
 ```
 NetPlayed.toc      addon metadata
-Locales.lua        texts (English, German, French, Polish, Russian)
+Locales.lua        texts (English, German, French, Russian)
 Core.lua           data model, time tracking, /played sync, slash commands
 UI/Widgets.lua     small UI helpers (with fallbacks if templates are missing)
 UI/Display.lua     the compact display

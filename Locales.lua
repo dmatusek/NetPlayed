@@ -5,14 +5,13 @@ local _, ns = ...
 --
 -- Terms follow the official WoW Forever client texts (GlobalStrings) where
 -- they exist, e.g. German "Stufe" for level, French "JcJ"/"ABS"/"Donjon",
--- Russian "Подземелье"/"Вылазка". There is no official Polish client; Polish
--- uses common terms of the Polish WoW community.
+-- Russian "Подземелье"/"Вылазка".
 
 local strings = {}
 
-ns.LANGUAGES = { "auto", "enUS", "deDE", "frFR", "plPL", "ruRU" }
+ns.LANGUAGES = { "auto", "enUS", "deDE", "frFR", "ruRU" }
 ns.LANGUAGE_NAMES = {
-  enUS = "English", deDE = "Deutsch", frFR = "Français", plPL = "Polski", ruRU = "Русский",
+  enUS = "English", deDE = "Deutsch", frFR = "Français", ruRU = "Русский",
 }
 
 local active
@@ -351,109 +350,6 @@ strings.frFR = {
   },
   SUMMARY_HEAD      = "Résumé pour %s (niveau %d) :",
   SUMMARY_LINE      = "  %s : niveau %s | total %s",
-}
-
--- Polish (no official client; common community terms) ---------------------
-strings.plPL = {
-  LOADED            = "załadowany. Wpisz |cffffd100/np help|r, aby zobaczyć polecenia.",
-
-  COL_LEVEL         = "Poziom",
-  COL_TOTAL         = "Łącznie",
-  COL_SESSION       = "Sesja",
-
-  ROW_PLAYED        = "Czas gry",
-  ROW_NET           = "Netto (bez AFK)",
-  ROW_ACTIVE        = "Aktywnie (bez AFK i lotów)",
-  ROW_AFK           = "AFK",
-  ROW_FLIGHT        = "Lot",
-  ROW_DUNGEON       = "Loch",
-  ROW_RAID          = "Rajd",
-  ROW_PVP           = "PvP (BG/arena)",
-  ROW_SCENARIO      = "Scenariusz/Delve",
-  ROW_COMBAT        = "Walka",
-  ROW_DEAD          = "Martwy/duch",
-  ROW_RESTING       = "Odpoczynek (karczma/miasto)",
-  ROW_MOUNTED       = "Na wierzchowcu",
-  ROW_GOLD          = "Zdobyte złoto",
-  ROW_GOLD_SPENT    = "Wydane złoto",
-
-  SHORT_PLAYED      = "Czas gry",
-  SHORT_NET         = "Netto",
-  SHORT_ACTIVE      = "Aktywnie",
-  SHORT_AFK         = "AFK",
-  SHORT_FLIGHT      = "Lot",
-  SHORT_DUNGEON     = "Loch",
-  SHORT_RAID        = "Rajd",
-  SHORT_PVP         = "PvP",
-  SHORT_SCENARIO    = "Scenariusz",
-  SHORT_COMBAT      = "Walka",
-  SHORT_DEAD        = "Martwy",
-  SHORT_RESTING     = "Odpoczynek",
-  SHORT_MOUNTED     = "Wierzchowiec",
-  SHORT_GOLD        = "Złoto +",
-  SHORT_GOLD_SPENT  = "Złoto -",
-
-  SUM               = "Suma",
-  MONEY             = "Złoto",
-  SET_GOLD_IGNORE   = "Ignoruj złoto z poczty i wymiany",
-  SET_GOLD_IGNORE_TIP = "Złoto odebrane z poczty (np. od własnych postaci lub ze sprzedaży na aukcji) albo otrzymane w wymianie nie jest liczone jako zdobyte/wydane.",
-
-  TAB_OVERVIEW      = "Postacie",
-  TAB_SETTINGS      = "Ustawienia",
-  ALL_CHARACTERS    = "Wszystkie postacie",
-  CHARACTER         = "Postać",
-  LEVEL_SHORT       = "Poz.",
-  REACHED           = "Ukończono",
-  PARTIAL_HINT      = "* = poziom śledzony tylko częściowo (dodatek zainstalowany w trakcie poziomu). Czas gry jest dokładny, pozostałe wartości obejmują tylko śledzoną część.",
-  TRACKING_SINCE    = "Śledzone od: %s",
-  NO_LEVELS         = "Brak danych o poziomach.",
-  DELETE_CHAR       = "Usuń postać",
-  DELETE_CONFIRM    = "Na pewno usunąć wszystkie dane NetPlayed dla %s?",
-  CURRENT           = "bieżący",
-  AVG_LEVEL         = "Śr. na poziom (ukończone): %s  |  netto: %s",
-
-  SET_ROWS          = "Wyświetlane wiersze",
-  SET_COLUMNS       = "Wyświetlane kolumny",
-  SET_GENERAL       = "Ogólne",
-  SET_SHOW_HUD      = "Pokaż panel śledzenia",
-  SET_LOCK_HUD      = "Zablokuj panel",
-  SET_PERCENT       = "Pokaż udział w czasie gry (%)",
-  SET_SILENT        = "Ukryj automatyczny komunikat /played",
-  SET_AFK_LEAD      = "Licz opóźnienie auto-AFK (5 min) jako AFK",
-  SET_AFK_LEAD_TIP  = "Gra oznacza cię jako AFK dopiero po 5 minutach bez aktywności. Po włączeniu te 5 minut zostanie doliczone wstecz do czasu AFK. Ręczne /afk jest rozpoznawane i niczego nie dolicza.",
-  SET_COMBAT_HIDE   = "Ukryj panel podczas walki",
-  RESET_HUD         = "Resetuj pozycję",
-  RESET_SESSION     = "Resetuj sesję",
-  OPEN_WINDOW       = "Otwórz NetPlayed",
-  SET_SCALE         = "Skala",
-  SET_HUD_SCALE     = "Skala panelu",
-  SET_WINDOW_SCALE  = "Skala okna",
-  SET_SCALE_HINT    = "100% = obecna skala interfejsu",
-  SET_MINIMAP       = "Pokaż przycisk przy minimapie",
-  SET_LANGUAGE      = "Język",
-  LANG_AUTO         = "Automatycznie (język gry)",
-  RELOAD_TEXT       = "NetPlayed: nowy język zostanie zastosowany po przeładowaniu interfejsu. Przeładować teraz?",
-  RELOAD            = "Przeładuj",
-  LATER             = "Później",
-  YES               = "Tak",
-  NO                = "Nie",
-  TIP_LEFT          = "LPM: otwórz okno",
-  TIP_RIGHT         = "PPM: ustawienia",
-  TIP_DRAG          = "Przeciągnij: przesuń przycisk",
-
-  HELP = {
-    "|cffffd100/np|r – otwórz/zamknij okno",
-    "|cffffd100/np hud|r – pokaż/ukryj panel",
-    "|cffffd100/np lock|r – zablokuj/odblokuj panel",
-    "|cffffd100/np config|r – otwórz ustawienia",
-    "|cffffd100/np played|r – podsumowanie na czacie",
-    "|cffffd100/np scale <0.5-2>|r – skala panelu",
-    "|cffffd100/np reset session|r – resetuj sesję",
-    "|cffffd100/np reset hud|r – resetuj pozycję panelu",
-    "|cffffd100/np name|r – pokaż rozpoznaną nazwę postaci (debug)",
-  },
-  SUMMARY_HEAD      = "Podsumowanie dla %s (poziom %d):",
-  SUMMARY_LINE      = "  %s: poziom %s | łącznie %s",
 }
 
 -- Russian -----------------------------------------------------------------
