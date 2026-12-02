@@ -134,3 +134,31 @@ Neu erzeugen mit:
 npm i @resvg/resvg-js@2.6.2
 node tools/render-icon.js media/icon.svg media
 ```
+
+## Build & Release (Linux)
+
+Benötigt nur `bash`, `python3` und `git`.
+
+```
+tools/build.sh package            Zip bauen: dist/NetPlayed-<version>.zip
+tools/build.sh install [DIR]      bauen und in den AddOns-Ordner entpacken
+                                  (DIR oder Umgebungsvariable WOW_ADDONS)
+tools/build.sh release X.Y.Z      Version in TOC setzen, committen, Tag vX.Y.Z pushen
+tools/build.sh clean              dist/ löschen
+```
+
+Die Zip enthält nur den Ordner `NetPlayed/` mit TOC, allen in der TOC
+gelisteten Dateien und `media/*.tga`. Das Skript bricht ab, wenn eine in der
+TOC gelistete Datei fehlt, und warnt bei Lua-Dateien, die nicht in der TOC stehen.
+
+Beim Push eines Tags `v*` baut GitHub Actions (`.github/workflows/release.yml`)
+die Zip und hängt sie an ein GitHub-Release. Der Upload zu CurseForge erfolgt
+(noch) manuell mit dieser Zip, als Spielversion „WoW Forever“ wählen.
+
+Typischer Ablauf:
+
+```
+export WOW_ADDONS="$HOME/Games/wow-forever/Interface/AddOns"   # Pfad anpassen
+tools/build.sh install            # testen, im Spiel /reload
+tools/build.sh release 0.2.0      # veröffentlichen
+```
