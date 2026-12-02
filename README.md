@@ -140,6 +140,7 @@ tools/build.sh package            build dist/NetPlayed-<version>.zip
 tools/build.sh install [DIR]      build and unpack into your AddOns folder
                                   (DIR or environment variable WOW_ADDONS)
 tools/build.sh release X.Y.Z      set TOC version, commit, push tag vX.Y.Z, build zip
+                                  (GitHub Actions then creates the release)
 tools/build.sh clean              remove dist/
 ```
 
@@ -147,10 +148,10 @@ The zip contains only the `NetPlayed/` folder with the TOC, every file listed in
 the TOC and `media/*.tga`. The build fails if a file listed in the TOC is
 missing and warns about Lua files that are not listed in the TOC.
 
-Upload the zip to CurseForge manually and select "WoW Forever" as game version.
-Planned: a GitHub Actions workflow (`.github/workflows/release.yml`, not yet
-checked in) that builds the zip and attaches it to a GitHub release when a `v*`
-tag is pushed.
+When a `v*` tag is pushed, GitHub Actions (`.github/workflows/release.yml`)
+builds the zip and attaches it to a GitHub release. The tag must match the TOC
+version, otherwise the workflow fails. Upload the zip to CurseForge manually and
+select "WoW Forever" as game version.
 
 Typical flow:
 

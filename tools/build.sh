@@ -4,8 +4,9 @@
 #   tools/build.sh package            build dist/NetPlayed-<version>.zip
 #   tools/build.sh install [DIR]      build and unpack into your AddOns folder
 #                                     (DIR or $WOW_ADDONS, e.g. .../Interface/AddOns)
-#   tools/build.sh release X.Y.Z      set TOC version, commit, tag vX.Y.Z and push;
-#                                     and build the release zip
+#   tools/build.sh release X.Y.Z      set TOC version, commit, push tag vX.Y.Z and
+#                                     build the zip; GitHub Actions then creates
+#                                     the GitHub release
 #   tools/build.sh clean              remove dist/
 set -euo pipefail
 
@@ -13,7 +14,7 @@ ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 ADDON="NetPlayed"
 cd "$ROOT"
 
-usage() { sed -n '2,9p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
+usage() { sed -n '2,10p' "$0" | sed 's/^# \{0,1\}//'; exit 1; }
 
 version() { sed -n 's/^## Version:[[:space:]]*\([^[:space:]]*\).*/\1/p' "$ADDON.toc"; }
 
@@ -63,7 +64,7 @@ cmd_release() {
   git tag -a "v$v" -m "NetPlayed $v"
   git push -q
   git push -q origin "v$v"
-  echo "pushed tag v$v"
+  echo "pushed tag v$v - GitHub Actions now creates the release"
   python3 tools/package.py >/dev/null
   echo "zip for manual CurseForge upload: dist/$ADDON-$v.zip"
 }
