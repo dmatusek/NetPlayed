@@ -23,6 +23,10 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          if [ -f dist/RELEASE_NOTES.md ]; then
+            notes=(--notes-file dist/RELEASE_NOTES.md)
+          else
+            notes=(--generate-notes)
+          fi
           gh release create "$GITHUB_REF_NAME" dist/*.zip \
-            --title "NetPlayed ${GITHUB_REF_NAME#v}" \
-            --generate-notes
+            --title "NetPlayed ${GITHUB_REF_NAME#v}" "${notes[@]}"

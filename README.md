@@ -120,6 +120,7 @@ UI/MainWindow.lua  overview window and settings
 media/             icons (SVG sources, CurseForge PNGs, in-game TGAs)
 tools/             build and icon scripts
 CURSEFORGE.md      project description for CurseForge
+CHANGELOG.md       version history
 ```
 
 ## Icon
@@ -154,7 +155,8 @@ Requires only `bash`, `python3` and `git`.
 tools/build.sh package            build dist/NetPlayed-<version>.zip
 tools/build.sh install [DIR]      build and unpack into your AddOns folder
                                   (DIR or environment variable WOW_ADDONS)
-tools/build.sh release X.Y.Z      set TOC version, commit, push tag vX.Y.Z, build zip
+tools/build.sh release X.Y.Z      move CHANGELOG "Unreleased" to X.Y.Z, set TOC version,
+                                  commit, push tag vX.Y.Z, build zip
                                   (GitHub Actions then creates the release)
 tools/build.sh clean              remove dist/
 ```
@@ -167,6 +169,14 @@ When a `v*` tag is pushed, GitHub Actions (`.github/workflows/release.yml`)
 builds the zip and attaches it to a GitHub release. The tag must match the TOC
 version, otherwise the workflow fails. Upload the zip to CurseForge manually and
 select "WoW Forever" as game version.
+
+### Changelog
+
+Every change goes into `CHANGELOG.md` under `## [Unreleased]`. `release` turns
+that section into the new version and fails if it is empty. Each build writes
+the section of the current version to `dist/RELEASE_NOTES.md`; the workflow
+uses it as GitHub release text, and you can paste it into the CurseForge
+changelog field.
 
 Typical flow:
 

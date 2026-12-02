@@ -58,8 +58,8 @@ cmd_release() {
     echo "error: tag v$v already exists" >&2
     exit 1
   fi
-  python3 tools/package.py --set-version "$v"
-  git add "$ADDON.toc"
+  python3 tools/package.py --changelog-release "$v" --set-version "$v"
+  git add "$ADDON.toc" CHANGELOG.md
   git commit -q -m "Release $v" || true   # no-op if the version was already set
   git tag -a "v$v" -m "NetPlayed $v"
   git push -q

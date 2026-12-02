@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to NetPlayed. Format based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), versions follow
+[Semantic Versioning](https://semver.org/).
+
+New entries go under **Unreleased**; `tools/build.sh release X.Y.Z` turns that
+section into the new version.
+
+## [Unreleased]
+
+### Added
+- Changelog; release notes for GitHub and CurseForge are taken from it.
+
+## [0.2.1] - 2026-12-02
+
+### Fixed
+- "Count auto-AFK delay as AFK" no longer adds 5 minutes of AFK time when you
+  type `/afk` yourself. The delay is only counted if no activity (chat, moving,
+  casting, NPC or loot windows) was detected during it.
+
+## [0.2.0] - 2026-12-02
+
+First release.
+
+### Added
+- Played, AFK and net time (without AFK) for the current level, the character
+  and the current session, synced silently with `/played`.
+- Per-level history with played, net and AFK time, finish date and average per
+  level; current level on top, fixed header and sum line.
+- Further time categories: flight, dungeon, raid, PvP, scenario, combat, dead,
+  resting, mounted.
+- Gold earned and spent per level, total and session; mail and trades ignored
+  by default. Current gold per character and account total.
+- Overview of all characters with totals across the account.
+- Compact display with selectable rows (time types) and columns (level, total,
+  session), optional percentages.
+- Scale sliders for display and window, relative to the UI scale.
+- Minimap button, addon compartment entry, entry in Esc → Options → AddOns.
+- Support for WoW Forever first and last names; `/np name` shows the detected
+  name.
+- Slash commands `/np` and `/netplayed`.
+- English and German localization.
+
+[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.2.1...HEAD
+[0.2.1]: https://github.com/dmatusek/NetPlayed/compare/v0.2.0...v0.2.1
+[0.2.0]: https://github.com/dmatusek/NetPlayed/releases/tag/v0.2.0
