@@ -26,3 +26,10 @@ for (let i = 0; i < w * h; i++) { // RGBA -> BGRA
 }
 fs.writeFileSync(`${outDir}/icon.tga`, Buffer.concat([header, body]));
 console.log('done', w, h);
+
+// Transparent variant for the CurseForge project page (if present).
+const transparentPath = svgPath.replace(/icon\.svg$/, 'icon-transparent.svg');
+if (fs.existsSync(transparentPath)) {
+  fs.writeFileSync(`${outDir}/icon-400-transparent.png`,
+    render(fs.readFileSync(transparentPath, 'utf8'), 400).asPng());
+}

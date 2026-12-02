@@ -116,8 +116,10 @@ UI/MainWindow.lua  Übersichtsfenster und Einstellungen
 
 ## Icon
 
-`media/icon.svg` ist die Vorlage. `media/icon-400.png` ist das Projektbild für
-CurseForge, `media/icon.tga` das Ingame-Icon (64×64, in der TOC eingebunden).
+`media/icon.svg` ist die Vorlage, `media/icon-transparent.svg` die Variante
+ohne Hintergrund. Für CurseForge gibt es `media/icon-400-transparent.png`
+(empfohlen) und `media/icon-400.png` (mit dunklem Hintergrund).
+`media/icon.tga` ist das Ingame-Icon (64×64, in der TOC eingebunden).
 Neu erzeugen mit:
 
 ```
