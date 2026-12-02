@@ -14,6 +14,14 @@
 - **Languages**: English, German, French, Russian
 - **Lightweight and clean**: a small text display, no clutter
 
+## Screenshots
+
+![Compact display](https://raw.githubusercontent.com/dmatusek/NetPlayed/main/media/screenshots/window.png)
+
+![Per-level overview](https://raw.githubusercontent.com/dmatusek/NetPlayed/main/media/screenshots/characters.png)
+
+![Settings](https://raw.githubusercontent.com/dmatusek/NetPlayed/main/media/screenshots/settings.png)
+
 ## How to use
 
 - `/np` opens the overview window, or click the minimap button

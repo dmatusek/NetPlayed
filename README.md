@@ -9,6 +9,18 @@ Tracks `/played` per level and per character and subtracts AFK time, so you see
 your **net leveling time**. It also tracks flight, dungeon and other time
 categories plus gold earned and spent.
 
+## Screenshots
+
+<p>
+  <img src="media/screenshots/window.png" alt="Compact display with level, total and session times" width="348">
+</p>
+<p>
+  <img src="media/screenshots/characters.png" alt="Characters tab with per-level table" width="720">
+</p>
+<p>
+  <img src="media/screenshots/settings.png" alt="Settings tab" width="720">
+</p>
+
 ## Installation
 
 Copy or clone this folder to `World of Warcraft/<client>/Interface/AddOns/NetPlayed`.
@@ -129,7 +141,7 @@ UI/Widgets.lua     small UI helpers (with fallbacks if templates are missing)
 UI/Display.lua     the compact display
 UI/Minimap.lua     minimap button
 UI/MainWindow.lua  overview window and settings
-media/             icons (SVG sources, CurseForge PNGs, in-game TGAs)
+media/             icons (SVG sources, CurseForge PNGs, in-game TGAs), screenshots
 tools/             build and icon scripts
 CURSEFORGE.md      project description for CurseForge
 CHANGELOG.md       version history
