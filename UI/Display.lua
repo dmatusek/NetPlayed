@@ -1,0 +1,166 @@
+local _, ns = ...
+local L, W = ns.L, ns.W
+
+-- Compact, plain text display: one row per enabled time type, one column per
+-- enabled scope (Level / Total / Session).
+
+local PAD = 8
+local LINE_H = 14
+local VALUE_W = 64
+local VALUE_W_PCT = 96
+
+local f
+local pool = {}
+local layout = { rows = {}, cols = {} }
+
+local function FS(i, template)
+  local fs = pool[i]
+  if not fs then
+    fs = f:CreateFontString(nil, "OVERLAY")
+    pool[i] = fs
+  end
+  fs:SetFontObject(template)
+  fs:ClearAllPoints()
+  fs:Show()
+  return fs
+end
+
+local function SavePosition()
+  local point, _, relPoint, x, y = f:GetPoint()
+  ns.settings.hudPos = { point, relPoint, x, y }
+end
+
+local function ApplyPosition()
+  f:ClearAllPoints()
+  local p = ns.settings.hudPos
+  if p then
+    f:SetPoint(p[1], UIParent, p[2], p[3], p[4])
+  else
+    f:SetPoint("TOPRIGHT", UIParent, "TOPRIGHT", -220, -220)
+  end
+end
+
+function ns.ResetDisplayPosition()
+  ns.settings.hudPos = nil
+  if f then ApplyPosition() end
+end
+
+function ns.UpdateDisplayLayout()
+  if not f then return end
+  local s = ns.settings
+  for _, fs in ipairs(pool) do fs:Hide() end
+  wipe(layout.rows); wipe(layout.cols)
+
+  for _, row in ipairs(ns.ROWS) do
+    if s.rows[row.key] then table.insert(layout.rows, row) end
+  end
+  for _, col in ipairs(ns.COLUMNS) do
+    if s.columns[col.key] then table.insert(layout.cols, col) end
+  end
+
+  local valueW = s.showPercent and VALUE_W_PCT or VALUE_W
+  local i = 0
+  local labelW = 0
+
+  -- Header line
+  local headers = {}
+  for c, col in ipairs(layout.cols) do
+    i = i + 1
+    local fs = FS(i, "GameFontNormalSmall")
+    fs:SetJustifyH("RIGHT")
+    fs:SetWidth(valueW)
+    fs:SetText(col.label)
+    headers[c] = fs
+  end
+
+  -- Data lines
+  layout.cells = {}
+  for r, row in ipairs(layout.rows) do
+    i = i + 1
+    local lbl = FS(i, "GameFontHighlightSmall")
+    lbl:SetJustifyH("LEFT")
+    lbl:SetWidth(0)
+    lbl:SetText(row.label)
+    labelW = math.max(labelW, lbl:GetStringWidth())
+    local cells = { label = lbl }
+    for c = 1, #layout.cols do
+      i = i + 1
+      local fs = FS(i, "GameFontHighlightSmall")
+      fs:SetJustifyH("RIGHT")
+      fs:SetWidth(valueW)
+      cells[c] = fs
+    end
+    layout.cells[r] = cells
+  end
+
+  labelW = math.ceil(labelW) + 6
+  local hasHeader = #layout.cols > 1
+  local y = -PAD
+  for c, fs in ipairs(headers) do
+    if hasHeader then
+      fs:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
+    else
+      fs:Hide()
+    end
+  end
+  if hasHeader then y = y - LINE_H end
+
+  for _, cells in ipairs(layout.cells) do
+    cells.label:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+    for c = 1, #layout.cols do
+      cells[c]:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
+    end
+    y = y - LINE_H
+  end
+
+  f:SetSize(PAD * 2 + labelW + #layout.cols * valueW, -y + PAD - 2)
+  f:SetScale(s.hudScale or 1)
+  ns.UpdateDisplay()
+end
+
+local function BucketFor(colKey)
+  if colKey == "level" then return ns.CurrentLevelRecord()
+  elseif colKey == "total" then return ns.char and ns.char.total
+  else return ns.session end
+end
+
+function ns.UpdateDisplay()
+  if not f or not f:IsShown() or not layout.cells then return end
+  local showPct = ns.settings.showPercent
+  for c, col in ipairs(layout.cols) do
+    local bucket = BucketFor(col.key)
+    local played = ns.GetValue(bucket, "played")
+    for r, row in ipairs(layout.rows) do
+      local v = ns.GetValue(bucket, row.key)
+      local text = ns.FormatTime(v)
+      if showPct and row.key ~= "played" then
+        local pct = played > 0 and (v / played * 100) or 0
+        text = string.format("%s |cff999999%2.0f%%|r", text, pct)
+      end
+      layout.cells[r][c]:SetText(text)
+    end
+  end
+end
+
+function ns.UpdateDisplayVisibility()
+  if not f then return end
+  local s = ns.settings
+  local hide = not s.showHUD or (s.hideInCombat and InCombatLockdown and InCombatLockdown())
+  f:SetShown(not hide)
+  if not hide then ns.UpdateDisplay() end
+end
+
+function ns.CreateDisplay()
+  if f then return end
+  f = W.CreatePanel("AFKTrackerDisplay", UIParent, 200, 60)
+  W.ApplyBackdrop(f, 0.6)
+  f:SetFrameStrata("LOW")
+  W.MakeMovable(f, SavePosition)
+  f.canMove = function() return not ns.settings.lockHUD end
+  f:SetScript("OnMouseUp", function(_, button)
+    if button == "RightButton" then ns.ToggleMainWindow() end
+  end)
+  ApplyPosition()
+  ns.UpdateDisplayLayout()
+  ns.UpdateDisplayVisibility()
+end

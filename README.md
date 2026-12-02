@@ -1,0 +1,93 @@
+# AFK Tracker
+
+WoW-Addon für **WoW Forever** (Midnight-Schnittstelle, Interface `16001`).
+Erfasst pro Charakter und pro Level die Spielzeit (`/played`), die AFK-Zeit
+und die Netto-Levelzeit ohne AFK sowie weitere Zeiten wie Flug und Dungeon.
+
+## Installation
+
+Den Ordner `AFKTracker` (dieses Repo) nach `World of Warcraft/<Client>/Interface/AddOns/AFKTracker` kopieren oder klonen.
+Der Ordnername muss `AFKTracker` heißen.
+
+Falls der Client das Addon als „veraltet“ markiert, die Zeile `## Interface:` in
+`AFKTracker.toc` an den Wert von `/dump select(4, GetBuildInfo())` anpassen.
+
+## Was wird erfasst?
+
+Alle Kategorien werden **immer** erfasst. Über die Einstellungen legst du nur
+fest, was angezeigt wird. Kategorien können sich überschneiden: AFK in einem
+Dungeon zählt also für beide.
+
+| Zeile | Bedeutung | Quelle |
+|---|---|---|
+| Gespielt | wie `/played` (gesamt / aktuelles Level) | `TIME_PLAYED_MSG`, dazwischen hochgezählt |
+| Netto (ohne AFK) | Gespielt − AFK | berechnet |
+| Aktiv (ohne AFK & Flug) | Gespielt − AFK − Flug | berechnet |
+| AFK | AFK-Flag gesetzt | `UnitIsAFK` |
+| Flug | Flugmeister-Flug | `UnitOnTaxi` |
+| Dungeon | 5er-Instanz | `IsInInstance` = `party` |
+| Schlachtzug | Raid-Instanz | `raid` |
+| PvP | Schlachtfeld / Arena | `pvp` / `arena` |
+| Szenario/Tiefe | Szenarien (und Tiefen, falls vorhanden) | `scenario` |
+| Kampf | im Kampf | `UnitAffectingCombat` |
+| Tot/Geist | tot oder als Geist unterwegs | `UnitIsDeadOrGhost` |
+| Erholung | Gasthaus / Hauptstadt | `IsResting` |
+| Reittier | aufgesessen (ohne Flug) | `IsMounted` |
+
+Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
+**Gesamt** (Charakter) und **Sitzung** (seit dem Login).
+
+### Hinweise zur Genauigkeit
+
+- **Gespielt** wird beim Login und nach jedem Levelaufstieg still mit dem Server
+  abgeglichen und ist damit exakt.
+- **AFK und die anderen Kategorien** werden erst ab der Installation erfasst.
+  Ein Level, das schon vor der Installation begonnen hat, ist in der Übersicht
+  mit `*` markiert und fließt nicht in den Level-Durchschnitt ein.
+- **Auto-AFK-Vorlauf**: Das Spiel setzt dich erst nach 5 Minuten Inaktivität
+  auf AFK. Mit der Option „Auto-AFK-Vorlauf als AFK zählen“ werden diese
+  5 Minuten nachträglich als AFK gezählt. Die Option ist standardmäßig aus.
+
+## Bedienung
+
+- **Anzeige**: ein kleiner Textblock, per Linksklick verschiebbar. Rechtsklick
+  öffnet das Übersichtsfenster.
+- **Übersichtsfenster** (`/afkt`):
+  - **Charaktere**: links alle Charaktere mit Gesamtzeit und AFK, oben die Summe
+    über alle Charaktere. Rechts eine Tabelle pro Level mit Gespielt, Netto,
+    AFK, bis zu 4 weiteren eingeblendeten Kategorien und dem Abschlussdatum.
+    Darunter der Durchschnitt pro abgeschlossenem Level.
+  - **Einstellungen**: welche Zeilen und Spalten angezeigt werden, Prozentwerte,
+    Anzeige fixieren oder im Kampf ausblenden usw.
+- Auch erreichbar über das Addon-Menü an der Minimap und über
+  Esc → Optionen → AddOns.
+
+### Befehle
+
+```
+/afkt                 Übersichtsfenster öffnen/schließen
+/afkt hud             Anzeige ein-/ausblenden
+/afkt lock            Anzeige fixieren/lösen
+/afkt config          Einstellungen öffnen
+/afkt played          Zusammenfassung in den Chat
+/afkt scale 1.2       Skalierung der Anzeige (0.5–2)
+/afkt reset session   Sitzungswerte zurücksetzen
+/afkt reset hud       Anzeigeposition zurücksetzen
+```
+
+## Daten
+
+Gespeichert wird accountweit in `WTF/Account/<ACCOUNT>/SavedVariables/AFKTracker.lua`
+(`AFKTrackerDB`). Darin liegen die Einstellungen und alle Charaktere mit ihren
+Gesamtwerten und Levelwerten.
+
+## Dateien
+
+```
+AFKTracker.toc     Addon-Metadaten
+Locales.lua        Texte (Deutsch / Englisch)
+Core.lua           Datenmodell, Zeiterfassung, /played-Abgleich, Slash-Befehle
+UI/Widgets.lua     Kleine UI-Helfer (mit Fallbacks, falls Templates fehlen)
+UI/Display.lua     Die kompakte Anzeige
+UI/MainWindow.lua  Übersichtsfenster und Einstellungen
+```
