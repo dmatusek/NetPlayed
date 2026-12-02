@@ -378,27 +378,27 @@ local function BuildSettings(page)
     x = x + 130
   end
 
-  -- Language: click cycles forward, right-click backwards.
+  -- Language picker
   x, y = 0, -360
   Header(L.SET_LANGUAGE, x, y); y = y - 22
-  local langBtn = W.CreateButton(page, "", 220, 22)
-  langBtn:SetPoint("TOPLEFT", x, y)
-  langBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
-  local function LangName(code)
-    return code == "auto" and L.LANG_AUTO or ns.LANGUAGE_NAMES[code] or code
+  local function LanguageOptions()
+    local opts = {}
+    for _, code in ipairs(ns.LANGUAGES) do
+      opts[#opts + 1] = { value = code,
+        text = code == "auto" and L.LANG_AUTO or ns.LANGUAGE_NAMES[code] or code }
+    end
+    return opts
   end
-  langBtn.Refresh = function(self) self:SetText(LangName(s.language or "auto")) end
-  langBtn:SetScript("OnClick", function(self, button)
-    local list, cur = ns.LANGUAGES, 1
-    for i, code in ipairs(list) do if code == (s.language or "auto") then cur = i end end
-    cur = (cur - 1 + (button == "RightButton" and -1 or 1)) % #list + 1
-    s.language = list[cur]
-    ns.SetLanguage(s.language)
-    self:Refresh()
-    ns.ShowPopup("NETPLAYED_RELOAD")
-  end)
-  langBtn:Refresh()
-  table.insert(checkboxes, langBtn)
+  local langPicker = W.CreatePicker(page, 220, LanguageOptions,
+    function() return s.language or "auto" end,
+    function(code)
+      if code == (s.language or "auto") then return end
+      s.language = code
+      ns.SetLanguage(code)
+      ns.ShowPopup("NETPLAYED_RELOAD")
+    end, true)
+  langPicker:SetPoint("TOPLEFT", x, y)
+  table.insert(checkboxes, langPicker)
 
   -- Rows (two columns on the right)
   local x0 = 480

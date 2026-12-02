@@ -206,3 +206,84 @@ function W.CreateSlider(parent, label, opts)
   holder.Refresh()
   return holder
 end
+
+-- Simple picker (dropdown): a button showing the current value; clicking it
+-- opens a list of options. Built without Blizzard dropdown templates, which
+-- differ between client versions.
+-- options: { { value = ..., text = ... }, ... } or a function returning that.
+-- openUp: open the list above the button (for pickers near a window bottom).
+function W.CreatePicker(parent, width, options, get, set, openUp)
+  local ITEM_H = 20
+  local btn = W.CreateButton(parent, "", width, 22)
+
+  local arrow = btn:CreateTexture(nil, "OVERLAY")
+  arrow:SetTexture(openUp and "Interface\\Buttons\\Arrow-Up-Up" or "Interface\\Buttons\\Arrow-Down-Up")
+  arrow:SetSize(12, 12)
+  arrow:SetPoint("RIGHT", btn, "RIGHT", -8, -1)
+
+  local list = W.CreatePanel(nil, btn, width, 10)
+  list:SetFrameStrata("FULLSCREEN_DIALOG")
+  if openUp then
+    list:SetPoint("BOTTOMLEFT", btn, "TOPLEFT", 0, 2)
+  else
+    list:SetPoint("TOPLEFT", btn, "BOTTOMLEFT", 0, -2)
+  end
+  list:EnableMouse(true)
+  list:Hide()
+  local items = {}
+
+  local function Options()
+    return type(options) == "function" and options() or options
+  end
+  local function TextFor(value)
+    for _, o in ipairs(Options()) do
+      if o.value == value then return o.text end
+    end
+    return tostring(value)
+  end
+
+  btn.Refresh = function()
+    btn:SetText(TextFor(get()))
+  end
+
+  local function Build()
+    local opts = Options()
+    for i, o in ipairs(opts) do
+      local it = items[i]
+      if not it then
+        it = CreateFrame("Button", nil, list)
+        it:SetHeight(ITEM_H)
+        it:SetPoint("TOPLEFT", 4, -4 - (i - 1) * ITEM_H)
+        it:SetPoint("RIGHT", list, "RIGHT", -4, 0)
+        it:SetHighlightTexture("Interface\\QuestFrame\\UI-QuestTitleHighlight", "ADD")
+        it.check = it:CreateTexture(nil, "OVERLAY")
+        it.check:SetTexture("Interface\\Buttons\\UI-CheckBox-Check")
+        it.check:SetSize(14, 14)
+        it.check:SetPoint("LEFT", 2, 0)
+        it.text = it:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+        it.text:SetPoint("LEFT", 20, 0)
+        it:SetScript("OnClick", function(self)
+          list:Hide()
+          set(self.value)
+          btn.Refresh()
+        end)
+        items[i] = it
+      end
+      it.value = o.value
+      it.text:SetText(o.text)
+      it.check:SetShown(o.value == get())
+      it:Show()
+    end
+    for i = #opts + 1, #items do items[i]:Hide() end
+    list:SetHeight(#opts * ITEM_H + 8)
+  end
+
+  btn:SetScript("OnClick", function()
+    if list:IsShown() then list:Hide() else Build(); list:Show() end
+  end)
+  -- Close the list when the button goes away (tab switch, window closed).
+  btn:SetScript("OnHide", function() list:Hide() end)
+
+  btn.Refresh()
+  return btn
+end

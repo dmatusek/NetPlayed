@@ -11,7 +11,7 @@ section into the new version.
 
 ### Added
 - Languages: English, German, French and Russian. The addon follows the
-  game language; it can be changed under Settings → Language.
+  game language; it can be picked from a list under Settings → Language.
 - Small gear in the top right corner of the display that opens the settings.
 - Changelog; release notes for GitHub and CurseForge are taken from it.
 
