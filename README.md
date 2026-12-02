@@ -52,7 +52,8 @@ character is stored as well.
   and is excluded from the per-level average.
 - **Auto-AFK delay**: the game only flags you AFK after 5 minutes of inactivity.
   The option "Count auto-AFK delay as AFK" adds those 5 minutes retroactively.
-  It is off by default.
+  A manual `/afk` is detected (chat hook plus recent activity such as moving,
+  casting or talking to NPCs) and adds nothing. The option is off by default.
 
 ## Usage
 

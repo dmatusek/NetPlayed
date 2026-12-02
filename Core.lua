@@ -367,11 +367,45 @@ local lastTick
 local wasAFK = false
 local lastAFKEnd = 0     -- GetTime() of the last AFK end
 local sessionStartGT = 0 -- GetTime() at login
+local lastActivity = 0   -- GetTime() of the last detected player input
 
+-- Addons cannot see raw keyboard/mouse input, so activity is derived from
+-- things that only happen through input: sending chat (incl. typing /afk),
+-- starting/stopping to move, casting, opening NPC/loot windows.
+local function MarkActivity()
+  lastActivity = GetTime()
+end
+ns.MarkActivity = MarkActivity
+
+ns.ACTIVITY_LOOKUP = {}
+
+local function HookChatActivity()
+  if type(SendChatMessage) == "function" then
+    hooksecurefunc("SendChatMessage", MarkActivity)
+  end
+  if C_ChatInfo and type(C_ChatInfo.SendChatMessage) == "function" then
+    hooksecurefunc(C_ChatInfo, "SendChatMessage", MarkActivity)
+  end
+end
+
+ns.ACTIVITY_EVENTS = {
+  "PLAYER_STARTED_MOVING", "PLAYER_STOPPED_MOVING", "UNIT_SPELLCAST_SENT",
+  "GOSSIP_SHOW", "QUEST_DETAIL", "QUEST_PROGRESS", "QUEST_COMPLETE",
+  "MERCHANT_SHOW", "LOOT_OPENED",
+}
+for _, ev in ipairs(ns.ACTIVITY_EVENTS) do ns.ACTIVITY_LOOKUP[ev] = true end
+
+-- The client flags you AFK automatically after 5 minutes without input. When
+-- the flag appears, the idle time before it is added as AFK: the time since
+-- the last detected activity, capped at 5 minutes. A manual /afk counts as
+-- activity itself (chat hook), so it adds nothing.
 local function OnAFKStart()
   if not NetPlayedDB.settings.afkLead then return end
   local now = GetTime()
-  local extra = math.min(AFK_LEAD_SECONDS, now - math.max(lastAFKEnd, sessionStartGT))
+  local since = math.max(lastAFKEnd, sessionStartGT, lastActivity)
+  local extra = math.min(AFK_LEAD_SECONDS, now - since)
+  -- Anything clearly below the auto-AFK delay was a manual /afk (or similar).
+  if extra < AFK_LEAD_SECONDS - 30 then return end
   if extra <= 0 then return end
   local char = ns.char
   AddTo(char.total, "afk", extra)
@@ -563,6 +597,9 @@ NP:SetScript("OnEvent", function(_, event, ...)
     InitCharacter()
     ns.ResetSession()
     sessionStartGT = GetTime()
+    lastActivity = GetTime()
+    HookChatActivity()
+    for _, ev in ipairs(ns.ACTIVITY_EVENTS) do pcall(NP.RegisterEvent, NP, ev) end
     lastTick = GetTime()
     lastMoney = GetMoney and GetMoney() or nil
     C_Timer.NewTicker(TICK, Tick)
@@ -582,6 +619,9 @@ NP:SetScript("OnEvent", function(_, event, ...)
 
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     if ns.UpdateDisplayVisibility then ns.UpdateDisplayVisibility() end
+
+  elseif ns.ACTIVITY_LOOKUP[event] then
+    MarkActivity()
 
   elseif event == "PLAYER_MONEY" then
     OnMoneyChanged()
