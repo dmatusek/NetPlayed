@@ -97,6 +97,8 @@ L.HELP = {
   "|cffffd100/np reset session|r – reset session values",
   "|cffffd100/np reset hud|r – reset display position",
   "|cffffd100/np name|r – show detected character name (debug)",
+  "|cffffd100/np realm|r – show realm/ruleset info (debug)",
+  "|cffffd100/np find <text>|r – list game API functions containing <text> (debug)",
 }
 L.SUMMARY_HEAD      = "Summary for %s (level %d):"
 L.SUMMARY_LINE      = "  %s: level %s | total %s"
@@ -193,6 +195,8 @@ if GetLocale() == "deDE" then
     "|cffffd100/np reset session|r – Sitzungswerte zurücksetzen",
     "|cffffd100/np reset hud|r – Anzeigeposition zurücksetzen",
     "|cffffd100/np name|r – erkannten Charakternamen anzeigen (Debug)",
+    "|cffffd100/np realm|r – Realm-/Ruleset-Infos anzeigen (Debug)",
+    "|cffffd100/np find <Text>|r – Spiel-API-Funktionen mit <Text> auflisten (Debug)",
   }
   L.SUMMARY_HEAD      = "Zusammenfassung für %s (Level %d):"
   L.SUMMARY_LINE      = "  %s: Level %s | Gesamt %s"

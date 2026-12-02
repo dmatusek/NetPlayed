@@ -12,6 +12,8 @@ section into the new version.
 ### Added
 - Small gear in the top right corner of the display that opens the settings.
 - Changelog; release notes for GitHub and CurseForge are taken from it.
+- Debug commands `/np realm` (realm and PvP info) and `/np find <text>` (lists
+  game API functions), to support new client features.
 
 ## [0.2.1] - 2026-12-02
 

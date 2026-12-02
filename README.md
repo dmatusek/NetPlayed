@@ -89,6 +89,8 @@ character is stored as well.
 /np reset session   reset session values
 /np reset hud       reset display position
 /np name            show the detected character name and all name sources
+/np realm           show realm / PvP info (debug)
+/np find <text>     list game API functions containing <text> (debug)
 ```
 
 ### Character names (first and last name)

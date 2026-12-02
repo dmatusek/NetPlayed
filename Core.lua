@@ -656,6 +656,69 @@ function ns.PrintSummary()
 end
 
 --------------------------------------------------------------------------------
+-- Diagnostics (to find APIs on new clients, e.g. the WoW Forever ruleset)
+--------------------------------------------------------------------------------
+
+-- Lists global functions/tables and C_* namespace functions whose name
+-- contains the given text.
+function ns.FindApi(text)
+  text = (text or ""):lower()
+  if text == "" then
+    ns.Print("/np find <text>")
+    return
+  end
+  local found = {}
+  for k, v in pairs(_G) do
+    if type(k) == "string" then
+      local tv = type(v)
+      if (tv == "function" or tv == "table") and k:lower():find(text, 1, true) then
+        table.insert(found, k .. (tv == "function" and "()" or " {}"))
+      end
+      if tv == "table" and k:match("^C_") then
+        for k2, v2 in pairs(v) do
+          if type(k2) == "string" and type(v2) == "function" and k2:lower():find(text, 1, true) then
+            table.insert(found, k .. "." .. k2 .. "()")
+          end
+        end
+      end
+    end
+  end
+  table.sort(found)
+  ns.Print(string.format("%d match(es) for '%s'", #found, text))
+  for i = 1, math.min(#found, 60) do print("  " .. found[i]) end
+  if #found > 60 then print("  ...") end
+end
+
+-- Prints everything realm/PvP related that might reveal the ruleset.
+function ns.PrintRealmInfo()
+  local function Show(label, fn, ...)
+    if type(fn) ~= "function" then
+      print(string.format("  %s = (not available)", label))
+      return
+    end
+    local res = { pcall(fn, ...) }
+    if not res[1] then
+      print(string.format("  %s = error", label))
+      return
+    end
+    local parts = {}
+    for i = 2, #res do parts[#parts + 1] = tostring(res[i]) end
+    print(string.format("  %s = %s", label, #parts > 0 and table.concat(parts, ", ") or "nil"))
+  end
+  ns.Print("realm / ruleset info")
+  Show("GetRealmName", GetRealmName)
+  Show("GetNormalizedRealmName", GetNormalizedRealmName)
+  Show("GetRealmID", GetRealmID)
+  Show("GetZonePVPInfo", GetZonePVPInfo)
+  Show("UnitIsPVP", UnitIsPVP, "player")
+  Show("IsWarModeDesired", C_PvP and C_PvP.IsWarModeDesired)
+  Show("IsWarModeActive", C_PvP and C_PvP.IsWarModeActive)
+  Show("CanToggleWarMode", C_PvP and C_PvP.CanToggleWarMode, true)
+  Show("GetCVar realmName", GetCVar, "realmName")
+  Show("GetCVar portal", GetCVar, "portal")
+end
+
+--------------------------------------------------------------------------------
 -- Slash commands
 --------------------------------------------------------------------------------
 
@@ -692,6 +755,10 @@ SlashCmdList.NETPLAYED = function(msg)
     for _, src in ipairs(ns.NameSources()) do
       print(string.format("  %s = %s", src[1], tostring(src[2])))
     end
+  elseif cmd == "find" then
+    ns.FindApi(rest)
+  elseif cmd == "realm" then
+    ns.PrintRealmInfo()
   elseif cmd == "reset" and rest == "session" then
     ns.ResetSession()
   elseif cmd == "reset" and rest == "hud" then
