@@ -151,8 +151,9 @@ Die Zip enthält nur den Ordner `NetPlayed/` mit TOC, allen in der TOC
 gelisteten Dateien und `media/*.tga`. Das Skript bricht ab, wenn eine in der
 TOC gelistete Datei fehlt, und warnt bei Lua-Dateien, die nicht in der TOC stehen.
 
-Beim Push eines Tags `v*` baut GitHub Actions (`.github/workflows/release.yml`)
-die Zip und hängt sie an ein GitHub-Release. Der Upload zu CurseForge erfolgt
+Geplant: Beim Push eines Tags `v*` baut GitHub Actions
+(`.github/workflows/release.yml`, noch nicht eingecheckt) die Zip und hängt sie
+an ein GitHub-Release. Der Upload zu CurseForge erfolgt
 (noch) manuell mit dieser Zip, als Spielversion „WoW Forever“ wählen.
 
 Typischer Ablauf:

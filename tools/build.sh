@@ -5,7 +5,7 @@
 #   tools/build.sh install [DIR]      build and unpack into your AddOns folder
 #                                     (DIR or $WOW_ADDONS, e.g. .../Interface/AddOns)
 #   tools/build.sh release X.Y.Z      set TOC version, commit, tag vX.Y.Z and push;
-#                                     GitHub Actions then builds the release zip
+#                                     and build the release zip
 #   tools/build.sh clean              remove dist/
 set -euo pipefail
 
@@ -63,7 +63,8 @@ cmd_release() {
   git tag -a "v$v" -m "NetPlayed $v"
   git push -q
   git push -q origin "v$v"
-  echo "pushed tag v$v - GitHub Actions now builds the release zip"
+  echo "pushed tag v$v"
+  python3 tools/package.py >/dev/null
   echo "zip for manual CurseForge upload: dist/$ADDON-$v.zip"
 }
 
