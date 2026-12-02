@@ -127,7 +127,7 @@ local function RefreshCharList()
     b.key = key
     b.name:SetText(string.format("%s  |cff999999%d|r", c.name or key, c.level or 0))
     b.sub:SetText(string.format("%s  |  %s %s",
-      ns.FormatTime(c.total.played), L.ROW_AFK, ns.FormatTime(c.total.afk)))
+      ns.FormatTime(c.total.played), L.SHORT_AFK, ns.FormatTime(c.total.afk)))
     b.hl:SetShown(key == selectedKey)
     b:Show()
   end
@@ -136,9 +136,9 @@ local function RefreshCharList()
 
   ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s    %s %s",
     L.ALL_CHARACTERS,
-    L.ROW_PLAYED, ns.FormatTime(sum.played),
-    L.ROW_AFK, ns.FormatTime(sum.afk),
-    L.ROW_NET, ns.FormatTime(math.max(0, sum.played - sum.afk)),
+    L.SHORT_PLAYED, ns.FormatTime(sum.played),
+    L.SHORT_AFK, ns.FormatTime(sum.afk),
+    L.SHORT_NET, ns.FormatTime(math.max(0, sum.played - sum.afk)),
     L.MONEY, ns.FormatMoney(sum.money)))
 end
 
@@ -159,9 +159,9 @@ local function RefreshDetail()
   ov.title:SetText(string.format("%s  (%s %d)", ns.CharDisplayName(char), L.COL_LEVEL, char.level or 0))
   ov.sub:SetText(string.format(L.TRACKING_SINCE, ns.FormatDate(char.trackingSince)))
   ov.totals:SetText(string.format("%s %s    %s %s    %s %s    %s %s",
-    L.ROW_PLAYED, ns.FormatTime(char.total.played),
-    L.ROW_AFK, ns.FormatTime(char.total.afk),
-    L.ROW_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
+    L.SHORT_PLAYED, ns.FormatTime(char.total.played),
+    L.SHORT_AFK, ns.FormatTime(char.total.afk),
+    L.SHORT_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
     L.MONEY, ns.FormatMoney(char.money)))
   ov.deleteBtn:SetShown(selectedKey ~= ns.charKey)
   ov.sep:Show()
@@ -258,7 +258,7 @@ local function BuildOverview(page)
   ov.deleteBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
   ov.deleteBtn:SetScript("OnClick", function()
     local char = NetPlayedDB.chars[selectedKey]
-    if char then StaticPopup_Show("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
+    if char then ns.ShowPopup("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
   end)
 
   -- fixed header (column names + sum line)
@@ -289,10 +289,25 @@ local function BuildOverview(page)
   ov.pool = NewPool(tcontent)
 end
 
+-- Popup texts are filled in right before showing, so they use the active
+-- language (it can change at runtime).
+local POPUP_TEXTS = {
+  NETPLAYED_DELETE_CHAR = { "DELETE_CONFIRM", "YES", "NO" },
+  NETPLAYED_RELOAD      = { "RELOAD_TEXT", "RELOAD", "LATER" },
+}
+
+function ns.ShowPopup(name, ...)
+  local d, t = StaticPopupDialogs[name], POPUP_TEXTS[name]
+  d.text, d.button1, d.button2 = L[t[1]], L[t[2]], L[t[3]]
+  StaticPopup_Show(name, ...)
+end
+
+StaticPopupDialogs["NETPLAYED_RELOAD"] = {
+  OnAccept = function() ReloadUI() end,
+  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
+}
+
 StaticPopupDialogs["NETPLAYED_DELETE_CHAR"] = {
-  text = L.DELETE_CONFIRM,
-  button1 = YES or "Yes",
-  button2 = NO or "No",
   OnAccept = function()
     if selectedKey and selectedKey ~= ns.charKey then
       NetPlayedDB.chars[selectedKey] = nil
@@ -362,6 +377,28 @@ local function BuildSettings(page)
     Check(col.label, x, y, function() return s.columns[key] end, function(v) s.columns[key] = v end)
     x = x + 130
   end
+
+  -- Language: click cycles forward, right-click backwards.
+  x, y = 0, -360
+  Header(L.SET_LANGUAGE, x, y); y = y - 22
+  local langBtn = W.CreateButton(page, "", 220, 22)
+  langBtn:SetPoint("TOPLEFT", x, y)
+  langBtn:RegisterForClicks("LeftButtonUp", "RightButtonUp")
+  local function LangName(code)
+    return code == "auto" and L.LANG_AUTO or ns.LANGUAGE_NAMES[code] or code
+  end
+  langBtn.Refresh = function(self) self:SetText(LangName(s.language or "auto")) end
+  langBtn:SetScript("OnClick", function(self, button)
+    local list, cur = ns.LANGUAGES, 1
+    for i, code in ipairs(list) do if code == (s.language or "auto") then cur = i end end
+    cur = (cur - 1 + (button == "RightButton" and -1 or 1)) % #list + 1
+    s.language = list[cur]
+    ns.SetLanguage(s.language)
+    self:Refresh()
+    ns.ShowPopup("NETPLAYED_RELOAD")
+  end)
+  langBtn:Refresh()
+  table.insert(checkboxes, langBtn)
 
   -- Rows (two columns on the right)
   local x0 = 480

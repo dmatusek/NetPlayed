@@ -26,30 +26,42 @@ ns.CATEGORIES = {
 -- Rows shown in the display / overview. "played", "net" and "active" are
 -- derived values, the rest map 1:1 to a category.
 -- kind = "money" rows hold copper instead of seconds.
+-- Labels are resolved on access, so they always follow the active language.
+local labelMeta = {
+  __index = function(t, k)
+    if k == "label" then return L[t.labelKey]
+    elseif k == "short" then return L[t.shortKey] end
+  end,
+}
+local function Row(key, name, kind)
+  return setmetatable({ key = key, labelKey = "ROW_" .. name, shortKey = "SHORT_" .. name,
+    kind = kind }, labelMeta)
+end
+
 ns.ROWS = {
-  { key = "played",    label = L.ROW_PLAYED,     short = L.SHORT_PLAYED   },
-  { key = "net",       label = L.ROW_NET,        short = L.SHORT_NET      },
-  { key = "active",    label = L.ROW_ACTIVE,     short = L.SHORT_ACTIVE   },
-  { key = "afk",       label = L.ROW_AFK,        short = L.SHORT_AFK      },
-  { key = "flight",    label = L.ROW_FLIGHT,     short = L.SHORT_FLIGHT   },
-  { key = "dungeon",   label = L.ROW_DUNGEON,    short = L.SHORT_DUNGEON  },
-  { key = "raid",      label = L.ROW_RAID,       short = L.SHORT_RAID     },
-  { key = "pvp",       label = L.ROW_PVP,        short = L.SHORT_PVP      },
-  { key = "scenario",  label = L.ROW_SCENARIO,   short = L.SHORT_SCENARIO },
-  { key = "combat",    label = L.ROW_COMBAT,     short = L.SHORT_COMBAT   },
-  { key = "dead",      label = L.ROW_DEAD,       short = L.SHORT_DEAD     },
-  { key = "resting",   label = L.ROW_RESTING,    short = L.SHORT_RESTING  },
-  { key = "mounted",   label = L.ROW_MOUNTED,    short = L.SHORT_MOUNTED  },
-  { key = "gold",      label = L.ROW_GOLD,       short = L.SHORT_GOLD,       kind = "money" },
-  { key = "goldSpent", label = L.ROW_GOLD_SPENT, short = L.SHORT_GOLD_SPENT, kind = "money" },
+  Row("played",    "PLAYED"),
+  Row("net",       "NET"),
+  Row("active",    "ACTIVE"),
+  Row("afk",       "AFK"),
+  Row("flight",    "FLIGHT"),
+  Row("dungeon",   "DUNGEON"),
+  Row("raid",      "RAID"),
+  Row("pvp",       "PVP"),
+  Row("scenario",  "SCENARIO"),
+  Row("combat",    "COMBAT"),
+  Row("dead",      "DEAD"),
+  Row("resting",   "RESTING"),
+  Row("mounted",   "MOUNTED"),
+  Row("gold",      "GOLD",       "money"),
+  Row("goldSpent", "GOLD_SPENT", "money"),
 }
 ns.ROW_BY_KEY = {}
 for _, r in ipairs(ns.ROWS) do ns.ROW_BY_KEY[r.key] = r end
 
 ns.COLUMNS = {
-  { key = "level",   label = L.COL_LEVEL },
-  { key = "total",   label = L.COL_TOTAL },
-  { key = "session", label = L.COL_SESSION },
+  setmetatable({ key = "level",   labelKey = "COL_LEVEL" },   labelMeta),
+  setmetatable({ key = "total",   labelKey = "COL_TOTAL" },   labelMeta),
+  setmetatable({ key = "session", labelKey = "COL_SESSION" }, labelMeta),
 }
 
 local DEFAULTS = {
@@ -60,6 +72,7 @@ local DEFAULTS = {
   silentPlayed = true,
   afkLead     = false,
   goldIgnoreMailTrade = true,
+  language    = "auto", -- "auto" = game language, or enUS/deDE/frFR/plPL/ruRU
   hudScale    = 1,    -- relative to the UI scale (1 = same as the rest of the UI)
   windowScale = 1,
   minimap     = { show = true, angle = 200 },
@@ -113,26 +126,31 @@ function ns.FormatTime(sec)
   local m = math.floor((sec % 3600) / 60)
   local s = sec % 60
   if d > 0 then
-    return string.format("%d%s %02dh %02dm", d, L.DAY, h, m)
+    return string.format("%d%s %02d%s %02d%s", d, L.UNIT_DAY, h, L.UNIT_HOUR, m, L.UNIT_MIN)
   elseif h > 0 then
-    return string.format("%dh %02dm", h, m)
+    return string.format("%d%s %02d%s", h, L.UNIT_HOUR, m, L.UNIT_MIN)
   else
-    return string.format("%dm %02ds", m, s)
+    return string.format("%d%s %02d%s", m, L.UNIT_MIN, s, L.UNIT_SEC)
   end
 end
+
+local COIN_GOLD   = "|TInterface\\MoneyFrame\\UI-GoldIcon:0:0:2:0|t"
+local COIN_SILVER = "|TInterface\\MoneyFrame\\UI-SilverIcon:0:0:2:0|t"
+local COIN_COPPER = "|TInterface\\MoneyFrame\\UI-CopperIcon:0:0:2:0|t"
 
 function ns.FormatMoney(copper)
   copper = math.floor(tonumber(copper) or 0)
   local g = math.floor(copper / 10000)
   local s = math.floor((copper % 10000) / 100)
   local c = copper % 100
+  -- Coin icons instead of letters: language independent, like the game itself.
   if g > 0 then
     local gs = BreakUpLargeNumbers and BreakUpLargeNumbers(g) or tostring(g)
-    return string.format("%sg %02ds", gs, s)
+    return string.format("%s%s %02d%s", gs, COIN_GOLD, s, COIN_SILVER)
   elseif s > 0 then
-    return string.format("%ds %02dc", s, c)
+    return string.format("%d%s %02d%s", s, COIN_SILVER, c, COIN_COPPER)
   end
-  return string.format("%dc", c)
+  return string.format("%d%s", c, COIN_COPPER)
 end
 
 -- Formats a row value as time or money depending on the row kind.
@@ -592,6 +610,7 @@ NP:SetScript("OnEvent", function(_, event, ...)
     NetPlayedDB.settings = CopyDefaults(DEFAULTS, NetPlayedDB.settings or {})
     NetPlayedDB.version = 1
     ns.settings = NetPlayedDB.settings
+    ns.SetLanguage(ns.settings.language)
 
   elseif event == "PLAYER_LOGIN" then
     InitCharacter()

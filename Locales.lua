@@ -1,189 +1,240 @@
 local _, ns = ...
 
--- Missing keys fall back to the key itself, so a typo never breaks the UI.
-local L = setmetatable({}, { __index = function(_, k) return k end })
+-- Localization. The language follows the game client by default and can be
+-- switched in the settings (a UI reload applies it everywhere).
+--
+-- Terms follow the official WoW Forever client texts (GlobalStrings) where
+-- they exist, e.g. German "Stufe" for level, French "JcJ"/"ABS"/"Donjon",
+-- Russian "Подземелье"/"Вылазка". There is no official Polish client; Polish
+-- uses common terms of the Polish WoW community.
+
+local strings = {}
+
+ns.LANGUAGES = { "auto", "enUS", "deDE", "frFR", "plPL", "ruRU" }
+ns.LANGUAGE_NAMES = {
+  enUS = "English", deDE = "Deutsch", frFR = "Français", plPL = "Polski", ruRU = "Русский",
+}
+
+local active
+
+-- Lookup order: active language, English, the key itself (never breaks the UI).
+local L = setmetatable({}, {
+  __index = function(_, k)
+    local v = active and active[k]
+    if v == nil then v = strings.enUS[k] end
+    if v == nil then return k end
+    return v
+  end,
+  __newindex = function() error("NetPlayed: add strings in Locales.lua") end,
+})
 ns.L = L
 
--- English (default) ----------------------------------------------------------
-L.ADDON_NAME        = "NetPlayed"
-L.LOADED            = "loaded. Type |cffffd100/np help|r for commands."
+-- "auto" (or nil/unknown) = language of the game client, English as fallback.
+function ns.SetLanguage(code)
+  if not code or code == "auto" or not strings[code] then code = GetLocale() end
+  if not strings[code] then code = "enUS" end
+  active = strings[code]
+  ns.language = code
+end
 
-L.COL_LEVEL         = "Level"
-L.COL_TOTAL         = "Total"
-L.COL_SESSION       = "Session"
+-- English -----------------------------------------------------------------
+strings.enUS = {
+  ADDON_NAME        = "NetPlayed",
+  LOADED            = "loaded. Type |cffffd100/np help|r for commands.",
 
-L.ROW_PLAYED        = "Played"
-L.ROW_NET           = "Net (w/o AFK)"
-L.ROW_ACTIVE        = "Active (w/o AFK & flight)"
-L.ROW_AFK           = "AFK"
-L.ROW_FLIGHT        = "Flight"
-L.ROW_DUNGEON       = "Dungeon"
-L.ROW_RAID          = "Raid"
-L.ROW_PVP           = "PvP (BG/Arena)"
-L.ROW_SCENARIO      = "Scenario/Delve"
-L.ROW_COMBAT        = "Combat"
-L.ROW_DEAD          = "Dead/Ghost"
-L.ROW_RESTING       = "Resting (inn/city)"
-L.ROW_MOUNTED       = "Mounted"
-L.ROW_GOLD          = "Gold earned"
-L.ROW_GOLD_SPENT    = "Gold spent"
+  COL_LEVEL         = "Level",
+  COL_TOTAL         = "Total",
+  COL_SESSION       = "Session",
 
--- Short column headers for the level table
-L.SHORT_PLAYED      = "Played"
-L.SHORT_NET         = "Net"
-L.SHORT_ACTIVE      = "Active"
-L.SHORT_AFK         = "AFK"
-L.SHORT_FLIGHT      = "Flight"
-L.SHORT_DUNGEON     = "Dungeon"
-L.SHORT_RAID        = "Raid"
-L.SHORT_PVP         = "PvP"
-L.SHORT_SCENARIO    = "Scenario"
-L.SHORT_COMBAT      = "Combat"
-L.SHORT_DEAD        = "Dead"
-L.SHORT_RESTING     = "Resting"
-L.SHORT_MOUNTED     = "Mounted"
-L.SHORT_GOLD        = "Gold +"
-L.SHORT_GOLD_SPENT  = "Gold -"
+  ROW_PLAYED        = "Played",
+  ROW_NET           = "Net (w/o AFK)",
+  ROW_ACTIVE        = "Active (w/o AFK & flight)",
+  ROW_AFK           = "AFK",
+  ROW_FLIGHT        = "Flight",
+  ROW_DUNGEON       = "Dungeon",
+  ROW_RAID          = "Raid",
+  ROW_PVP           = "PvP (BG/Arena)",
+  ROW_SCENARIO      = "Scenario/Delve",
+  ROW_COMBAT        = "Combat",
+  ROW_DEAD          = "Dead/Ghost",
+  ROW_RESTING       = "Resting (inn/city)",
+  ROW_MOUNTED       = "Mounted",
+  ROW_GOLD          = "Gold earned",
+  ROW_GOLD_SPENT    = "Gold spent",
 
-L.SUM               = "Sum"
-L.MONEY             = "Gold"
-L.SET_GOLD_IGNORE   = "Ignore gold from mail and trade"
-L.SET_GOLD_IGNORE_TIP = "Money taken from the mailbox (e.g. sent from alts or auction sales) or received in a trade is not counted as earned/spent."
+  SHORT_PLAYED      = "Played",
+  SHORT_NET         = "Net",
+  SHORT_ACTIVE      = "Active",
+  SHORT_AFK         = "AFK",
+  SHORT_FLIGHT      = "Flight",
+  SHORT_DUNGEON     = "Dungeon",
+  SHORT_RAID        = "Raid",
+  SHORT_PVP         = "PvP",
+  SHORT_SCENARIO    = "Scenario",
+  SHORT_COMBAT      = "Combat",
+  SHORT_DEAD        = "Dead",
+  SHORT_RESTING     = "Resting",
+  SHORT_MOUNTED     = "Mounted",
+  SHORT_GOLD        = "Gold +",
+  SHORT_GOLD_SPENT  = "Gold -",
 
-L.TAB_OVERVIEW      = "Characters"
-L.TAB_SETTINGS      = "Settings"
-L.ALL_CHARACTERS    = "All characters"
-L.CHARACTER         = "Character"
-L.LEVEL_SHORT       = "Lvl"
-L.REACHED           = "Finished"
-L.PARTIAL_HINT      = "* = level only partially tracked (addon installed mid-level). Played time is exact, other values only cover the tracked part."
-L.TRACKING_SINCE    = "Tracked since: %s"
-L.NO_LEVELS         = "No level data yet."
-L.DELETE_CHAR       = "Delete character"
-L.DELETE_CONFIRM    = "Really delete all NetPlayed data for %s?"
-L.CURRENT           = "current"
-L.AVG_LEVEL         = "Avg. per level (finished): %s  |  net: %s"
+  SUM               = "Sum",
+  MONEY             = "Gold",
+  SET_GOLD_IGNORE   = "Ignore gold from mail and trade",
+  SET_GOLD_IGNORE_TIP = "Money taken from the mailbox (e.g. sent from alts or auction sales) or received in a trade is not counted as earned/spent.",
 
-L.SET_ROWS          = "Shown rows"
-L.SET_COLUMNS       = "Shown columns"
-L.SET_GENERAL       = "General"
-L.SET_SHOW_HUD      = "Show tracker display"
-L.SET_LOCK_HUD      = "Lock display"
-L.SET_PERCENT       = "Show percentage of played time"
-L.SET_SILENT        = "Hide automatic /played chat output"
-L.SET_AFK_LEAD      = "Count auto-AFK delay (5 min before the AFK flag) as AFK"
-L.SET_AFK_LEAD_TIP  = "The game sets you AFK only after 5 minutes without input. If enabled, these 5 minutes are added to AFK time retroactively. A manual /afk is detected and adds nothing."
-L.SET_COMBAT_HIDE   = "Hide display in combat"
-L.RESET_HUD         = "Reset display position"
-L.RESET_SESSION     = "Reset session"
-L.OPEN_WINDOW       = "Open NetPlayed"
-L.SET_SCALE         = "Scale"
-L.SET_HUD_SCALE     = "Display scale"
-L.SET_WINDOW_SCALE  = "Window scale"
-L.SET_SCALE_HINT    = "100 % = your current UI scale"
-L.SET_MINIMAP       = "Show minimap button"
-L.TIP_LEFT          = "Left-click: open window"
-L.TIP_RIGHT         = "Right-click: settings"
-L.TIP_DRAG          = "Drag: move button"
+  TAB_OVERVIEW      = "Characters",
+  TAB_SETTINGS      = "Settings",
+  ALL_CHARACTERS    = "All characters",
+  CHARACTER         = "Character",
+  LEVEL_SHORT       = "Lvl",
+  REACHED           = "Finished",
+  PARTIAL_HINT      = "* = level only partially tracked (addon installed mid-level). Played time is exact, other values only cover the tracked part.",
+  TRACKING_SINCE    = "Tracked since: %s",
+  NO_LEVELS         = "No level data yet.",
+  DELETE_CHAR       = "Delete character",
+  DELETE_CONFIRM    = "Really delete all NetPlayed data for %s?",
+  CURRENT           = "current",
+  AVG_LEVEL         = "Avg. per level (finished): %s  |  net: %s",
 
-L.DAY               = "d"
-L.HELP = {
-  "|cffffd100/np|r – open/close the overview window",
-  "|cffffd100/np hud|r – show/hide the display",
-  "|cffffd100/np lock|r – lock/unlock the display",
-  "|cffffd100/np config|r – open settings",
-  "|cffffd100/np played|r – print summary to chat",
-  "|cffffd100/np scale <0.5-2>|r – display scale",
-  "|cffffd100/np reset session|r – reset session values",
-  "|cffffd100/np reset hud|r – reset display position",
-  "|cffffd100/np name|r – show detected character name (debug)",
+  SET_ROWS          = "Shown rows",
+  SET_COLUMNS       = "Shown columns",
+  SET_GENERAL       = "General",
+  SET_SHOW_HUD      = "Show tracker display",
+  SET_LOCK_HUD      = "Lock display",
+  SET_PERCENT       = "Show percentage of played time",
+  SET_SILENT        = "Hide automatic /played chat output",
+  SET_AFK_LEAD      = "Count auto-AFK delay (5 min) as AFK",
+  SET_AFK_LEAD_TIP  = "The game sets you AFK only after 5 minutes without input. If enabled, these 5 minutes are added to AFK time retroactively. A manual /afk is detected and adds nothing.",
+  SET_COMBAT_HIDE   = "Hide display in combat",
+  RESET_HUD         = "Reset display position",
+  RESET_SESSION     = "Reset session",
+  OPEN_WINDOW       = "Open NetPlayed",
+  SET_SCALE         = "Scale",
+  SET_HUD_SCALE     = "Display scale",
+  SET_WINDOW_SCALE  = "Window scale",
+  SET_SCALE_HINT    = "100 % = your current UI scale",
+  SET_MINIMAP       = "Show minimap button",
+  SET_LANGUAGE      = "Language",
+  LANG_AUTO         = "Automatic (game language)",
+  RELOAD_TEXT       = "NetPlayed: the new language is applied after reloading the interface. Reload now?",
+  RELOAD            = "Reload",
+  LATER             = "Later",
+  YES               = "Yes",
+  NO                = "No",
+  TIP_LEFT          = "Left-click: open window",
+  TIP_RIGHT         = "Right-click: settings",
+  TIP_DRAG          = "Drag: move button",
+
+  UNIT_DAY          = "d",
+  UNIT_HOUR         = "h",
+  UNIT_MIN          = "m",
+  UNIT_SEC          = "s",
+  HELP = {
+    "|cffffd100/np|r – open/close the overview window",
+    "|cffffd100/np hud|r – show/hide the display",
+    "|cffffd100/np lock|r – lock/unlock the display",
+    "|cffffd100/np config|r – open settings",
+    "|cffffd100/np played|r – print summary to chat",
+    "|cffffd100/np scale <0.5-2>|r – display scale",
+    "|cffffd100/np reset session|r – reset session values",
+    "|cffffd100/np reset hud|r – reset display position",
+    "|cffffd100/np name|r – show detected character name (debug)",
+  },
+  SUMMARY_HEAD      = "Summary for %s (level %d):",
+  SUMMARY_LINE      = "  %s: level %s | total %s",
 }
-L.SUMMARY_HEAD      = "Summary for %s (level %d):"
-L.SUMMARY_LINE      = "  %s: level %s | total %s"
 
--- German ---------------------------------------------------------------------
-if GetLocale() == "deDE" then
-  L.LOADED            = "geladen. |cffffd100/np help|r für Befehle."
+-- German ------------------------------------------------------------------
+strings.deDE = {
+  LOADED            = "geladen. |cffffd100/np help|r für Befehle.",
 
-  L.COL_LEVEL         = "Level"
-  L.COL_TOTAL         = "Gesamt"
-  L.COL_SESSION       = "Sitzung"
+  COL_LEVEL         = "Stufe",
+  COL_TOTAL         = "Gesamt",
+  COL_SESSION       = "Sitzung",
 
-  L.ROW_PLAYED        = "Gespielt"
-  L.ROW_NET           = "Netto (ohne AFK)"
-  L.ROW_ACTIVE        = "Aktiv (ohne AFK & Flug)"
-  L.ROW_AFK           = "AFK"
-  L.ROW_FLIGHT        = "Flug"
-  L.ROW_DUNGEON       = "Dungeon"
-  L.ROW_RAID          = "Schlachtzug"
-  L.ROW_PVP           = "PvP (BG/Arena)"
-  L.ROW_SCENARIO      = "Szenario/Tiefe"
-  L.ROW_COMBAT        = "Kampf"
-  L.ROW_DEAD          = "Tot/Geist"
-  L.ROW_RESTING       = "Erholung (Gasthaus/Stadt)"
-  L.ROW_MOUNTED       = "Reittier"
-  L.ROW_GOLD          = "Gold eingenommen"
-  L.ROW_GOLD_SPENT    = "Gold ausgegeben"
+  ROW_PLAYED        = "Gespielt",
+  ROW_NET           = "Netto (ohne AFK)",
+  ROW_ACTIVE        = "Aktiv (ohne AFK & Flug)",
+  ROW_AFK           = "AFK",
+  ROW_FLIGHT        = "Flug",
+  ROW_DUNGEON       = "Dungeon",
+  ROW_RAID          = "Schlachtzug",
+  ROW_PVP           = "PvP (Schlachtfeld/Arena)",
+  ROW_SCENARIO      = "Szenario/Tiefe",
+  ROW_COMBAT        = "Kampf",
+  ROW_DEAD          = "Tot/Geist",
+  ROW_RESTING       = "Ausruhen (Gasthaus/Stadt)",
+  ROW_MOUNTED       = "Reittier",
+  ROW_GOLD          = "Gold eingenommen",
+  ROW_GOLD_SPENT    = "Gold ausgegeben",
 
-  L.SHORT_PLAYED      = "Gespielt"
-  L.SHORT_NET         = "Netto"
-  L.SHORT_ACTIVE      = "Aktiv"
-  L.SHORT_AFK         = "AFK"
-  L.SHORT_FLIGHT      = "Flug"
-  L.SHORT_DUNGEON     = "Dungeon"
-  L.SHORT_RAID        = "Raid"
-  L.SHORT_PVP         = "PvP"
-  L.SHORT_SCENARIO    = "Szenario"
-  L.SHORT_COMBAT      = "Kampf"
-  L.SHORT_DEAD        = "Tot"
-  L.SHORT_RESTING     = "Erholung"
-  L.SHORT_MOUNTED     = "Reittier"
-  L.SHORT_GOLD        = "Gold +"
-  L.SHORT_GOLD_SPENT  = "Gold -"
+  SHORT_PLAYED      = "Gespielt",
+  SHORT_NET         = "Netto",
+  SHORT_ACTIVE      = "Aktiv",
+  SHORT_AFK         = "AFK",
+  SHORT_FLIGHT      = "Flug",
+  SHORT_DUNGEON     = "Dungeon",
+  SHORT_RAID        = "Schlachtzug",
+  SHORT_PVP         = "PvP",
+  SHORT_SCENARIO    = "Szenario",
+  SHORT_COMBAT      = "Kampf",
+  SHORT_DEAD        = "Tot",
+  SHORT_RESTING     = "Ausruhen",
+  SHORT_MOUNTED     = "Reittier",
+  SHORT_GOLD        = "Gold +",
+  SHORT_GOLD_SPENT  = "Gold -",
 
-  L.SUM               = "Summe"
-  L.MONEY             = "Gold"
-  L.SET_GOLD_IGNORE   = "Gold aus Post und Handel ignorieren"
-  L.SET_GOLD_IGNORE_TIP = "Gold aus dem Briefkasten (z. B. von Twinks oder Auktionsverkäufen) oder aus einem Handel zählt nicht als eingenommen/ausgegeben."
+  SUM               = "Summe",
+  MONEY             = "Gold",
+  SET_GOLD_IGNORE   = "Gold aus Post und Handel ignorieren",
+  SET_GOLD_IGNORE_TIP = "Gold aus dem Briefkasten (z. B. von Twinks oder Auktionsverkäufen) oder aus einem Handel zählt nicht als eingenommen/ausgegeben.",
 
-  L.TAB_OVERVIEW      = "Charaktere"
-  L.TAB_SETTINGS      = "Einstellungen"
-  L.ALL_CHARACTERS    = "Alle Charaktere"
-  L.CHARACTER         = "Charakter"
-  L.LEVEL_SHORT       = "Lvl"
-  L.REACHED           = "Abgeschlossen"
-  L.PARTIAL_HINT      = "* = Level nur teilweise erfasst (Addon mitten im Level installiert). Gespielt ist exakt, andere Werte decken nur den erfassten Teil ab."
-  L.TRACKING_SINCE    = "Erfasst seit: %s"
-  L.NO_LEVELS         = "Noch keine Leveldaten."
-  L.DELETE_CHAR       = "Charakter löschen"
-  L.DELETE_CONFIRM    = "Alle AFK-Tracker-Daten für %s wirklich löschen?"
-  L.CURRENT           = "aktuell"
-  L.AVG_LEVEL         = "Ø pro Level (abgeschlossen): %s  |  netto: %s"
+  TAB_OVERVIEW      = "Charaktere",
+  TAB_SETTINGS      = "Einstellungen",
+  ALL_CHARACTERS    = "Alle Charaktere",
+  CHARACTER         = "Charakter",
+  LEVEL_SHORT       = "St.",
+  REACHED           = "Abgeschlossen",
+  PARTIAL_HINT      = "* = Stufe nur teilweise erfasst (Addon während der Stufe installiert). Gespielt ist exakt, andere Werte decken nur den erfassten Teil ab.",
+  TRACKING_SINCE    = "Erfasst seit: %s",
+  NO_LEVELS         = "Noch keine Daten zu Stufen.",
+  DELETE_CHAR       = "Charakter löschen",
+  DELETE_CONFIRM    = "Alle NetPlayed-Daten für %s wirklich löschen?",
+  CURRENT           = "aktuell",
+  AVG_LEVEL         = "Ø pro Stufe (abgeschlossen): %s  |  netto: %s",
 
-  L.SET_ROWS          = "Angezeigte Zeilen"
-  L.SET_COLUMNS       = "Angezeigte Spalten"
-  L.SET_GENERAL       = "Allgemein"
-  L.SET_SHOW_HUD      = "Tracker-Anzeige einblenden"
-  L.SET_LOCK_HUD      = "Anzeige fixieren"
-  L.SET_PERCENT       = "Anteil an der Spielzeit in % anzeigen"
-  L.SET_SILENT        = "Automatische /played-Chatausgabe unterdrücken"
-  L.SET_AFK_LEAD      = "Auto-AFK-Vorlauf (5 Min. vor AFK-Flag) als AFK zählen"
-  L.SET_AFK_LEAD_TIP  = "Das Spiel setzt dich erst nach 5 Minuten ohne Eingabe auf AFK. Wenn aktiv, werden diese 5 Minuten rückwirkend als AFK gezählt. Ein manuelles /afk wird erkannt und zählt nichts dazu."
-  L.SET_COMBAT_HIDE   = "Anzeige im Kampf ausblenden"
-  L.RESET_HUD         = "Position zurücksetzen"
-  L.RESET_SESSION     = "Sitzung zurücksetzen"
-  L.OPEN_WINDOW       = "NetPlayed öffnen"
-  L.SET_SCALE         = "Skalierung"
-  L.SET_HUD_SCALE     = "Skalierung Anzeige"
-  L.SET_WINDOW_SCALE  = "Skalierung Fenster"
-  L.SET_SCALE_HINT    = "100 % = deine aktuelle UI-Skalierung"
-  L.SET_MINIMAP       = "Minimap-Button anzeigen"
-  L.TIP_LEFT          = "Linksklick: Fenster öffnen"
-  L.TIP_RIGHT         = "Rechtsklick: Einstellungen"
-  L.TIP_DRAG          = "Ziehen: Button verschieben"
+  SET_ROWS          = "Angezeigte Zeilen",
+  SET_COLUMNS       = "Angezeigte Spalten",
+  SET_GENERAL       = "Allgemein",
+  SET_SHOW_HUD      = "Tracker-Anzeige einblenden",
+  SET_LOCK_HUD      = "Anzeige fixieren",
+  SET_PERCENT       = "Anteil an der Spielzeit in % anzeigen",
+  SET_SILENT        = "Automatische /played-Chatausgabe unterdrücken",
+  SET_AFK_LEAD      = "Auto-AFK-Vorlauf (5 Min.) als AFK zählen",
+  SET_AFK_LEAD_TIP  = "Das Spiel setzt dich erst nach 5 Minuten ohne Eingabe auf AFK. Wenn aktiv, werden diese 5 Minuten rückwirkend als AFK gezählt. Ein manuelles /afk wird erkannt und zählt nichts dazu.",
+  SET_COMBAT_HIDE   = "Anzeige im Kampf ausblenden",
+  RESET_HUD         = "Position zurücksetzen",
+  RESET_SESSION     = "Sitzung zurücksetzen",
+  OPEN_WINDOW       = "NetPlayed öffnen",
+  SET_SCALE         = "Skalierung",
+  SET_HUD_SCALE     = "Skalierung Anzeige",
+  SET_WINDOW_SCALE  = "Skalierung Fenster",
+  SET_SCALE_HINT    = "100 % = deine aktuelle UI-Skalierung",
+  SET_MINIMAP       = "Button an der Minikarte anzeigen",
+  SET_LANGUAGE      = "Sprache",
+  LANG_AUTO         = "Automatisch (Spielsprache)",
+  RELOAD_TEXT       = "NetPlayed: Die neue Sprache wird nach dem Neuladen der Oberfläche übernommen. Jetzt neu laden?",
+  RELOAD            = "Neu laden",
+  LATER             = "Später",
+  YES               = "Ja",
+  NO                = "Nein",
+  TIP_LEFT          = "Linksklick: Fenster öffnen",
+  TIP_RIGHT         = "Rechtsklick: Einstellungen",
+  TIP_DRAG          = "Ziehen: Button verschieben",
 
-  L.DAY               = "T"
-  L.HELP = {
+  UNIT_DAY          = "T",
+  HELP = {
     "|cffffd100/np|r – Übersichtsfenster öffnen/schließen",
     "|cffffd100/np hud|r – Anzeige ein-/ausblenden",
     "|cffffd100/np lock|r – Anzeige fixieren/lösen",
@@ -193,7 +244,323 @@ if GetLocale() == "deDE" then
     "|cffffd100/np reset session|r – Sitzungswerte zurücksetzen",
     "|cffffd100/np reset hud|r – Anzeigeposition zurücksetzen",
     "|cffffd100/np name|r – erkannten Charakternamen anzeigen (Debug)",
-  }
-  L.SUMMARY_HEAD      = "Zusammenfassung für %s (Level %d):"
-  L.SUMMARY_LINE      = "  %s: Level %s | Gesamt %s"
-end
+  },
+  SUMMARY_HEAD      = "Zusammenfassung für %s (Stufe %d):",
+  SUMMARY_LINE      = "  %s: Stufe %s | Gesamt %s",
+}
+
+-- French ------------------------------------------------------------------
+strings.frFR = {
+  LOADED            = "chargé. Tapez |cffffd100/np help|r pour la liste des commandes.",
+
+  COL_LEVEL         = "Niveau",
+  COL_TOTAL         = "Total",
+  COL_SESSION       = "Session",
+
+  ROW_PLAYED        = "Temps de jeu",
+  ROW_NET           = "Net (sans ABS)",
+  ROW_ACTIVE        = "Actif (sans ABS ni vol)",
+  ROW_AFK           = "Absent (ABS)",
+  ROW_FLIGHT        = "Vol",
+  ROW_DUNGEON       = "Donjon",
+  ROW_RAID          = "Raid",
+  ROW_PVP           = "JcJ (BG/arène)",
+  ROW_SCENARIO      = "Scénario/gouffre",
+  ROW_COMBAT        = "Combat",
+  ROW_DEAD          = "Mort/fantôme",
+  ROW_RESTING       = "Au repos (auberge/ville)",
+  ROW_MOUNTED       = "Sur une monture",
+  ROW_GOLD          = "Or gagné",
+  ROW_GOLD_SPENT    = "Or dépensé",
+
+  SHORT_PLAYED      = "Joué",
+  SHORT_NET         = "Net",
+  SHORT_ACTIVE      = "Actif",
+  SHORT_AFK         = "ABS",
+  SHORT_FLIGHT      = "Vol",
+  SHORT_DUNGEON     = "Donjon",
+  SHORT_RAID        = "Raid",
+  SHORT_PVP         = "JcJ",
+  SHORT_SCENARIO    = "Scénario",
+  SHORT_COMBAT      = "Combat",
+  SHORT_DEAD        = "Mort",
+  SHORT_RESTING     = "Repos",
+  SHORT_MOUNTED     = "Monture",
+  SHORT_GOLD        = "Or +",
+  SHORT_GOLD_SPENT  = "Or -",
+
+  SUM               = "Somme",
+  MONEY             = "Or",
+  SET_GOLD_IGNORE   = "Ignorer l'or du courrier et des échanges",
+  SET_GOLD_IGNORE_TIP = "L'or retiré de la boîte aux lettres (envois de vos personnages secondaires, ventes à l'hôtel des ventes) ou reçu lors d'un échange n'est pas compté comme gagné/dépensé.",
+
+  TAB_OVERVIEW      = "Personnages",
+  TAB_SETTINGS      = "Réglages",
+  ALL_CHARACTERS    = "Tous les personnages",
+  CHARACTER         = "Personnage",
+  LEVEL_SHORT       = "Niv.",
+  REACHED           = "Terminé",
+  PARTIAL_HINT      = "* = niveau suivi en partie seulement (add-on installé en cours de niveau). Le temps de jeu est exact, les autres valeurs ne couvrent que la partie suivie.",
+  TRACKING_SINCE    = "Suivi depuis : %s",
+  NO_LEVELS         = "Aucune donnée de niveau pour l'instant.",
+  DELETE_CHAR       = "Supprimer le personnage",
+  DELETE_CONFIRM    = "Supprimer toutes les données NetPlayed de %s ?",
+  CURRENT           = "en cours",
+  AVG_LEVEL         = "Moy. par niveau (terminé) : %s  |  net : %s",
+
+  SET_ROWS          = "Lignes affichées",
+  SET_COLUMNS       = "Colonnes affichées",
+  SET_GENERAL       = "Général",
+  SET_SHOW_HUD      = "Afficher le suivi",
+  SET_LOCK_HUD      = "Verrouiller l'affichage",
+  SET_PERCENT       = "Afficher le pourcentage du temps de jeu",
+  SET_SILENT        = "Masquer le message /played automatique",
+  SET_AFK_LEAD      = "Compter le délai d'ABS auto (5 min) comme ABS",
+  SET_AFK_LEAD_TIP  = "Le jeu ne vous indique ABS qu'après 5 minutes sans action. Si activé, ces 5 minutes sont ajoutées après coup au temps ABS. Un /afk manuel est détecté et n'ajoute rien.",
+  SET_COMBAT_HIDE   = "Masquer l'affichage en combat",
+  RESET_HUD         = "Position par défaut",
+  RESET_SESSION     = "Réinitialiser la session",
+  OPEN_WINDOW       = "Ouvrir NetPlayed",
+  SET_SCALE         = "Échelle",
+  SET_HUD_SCALE     = "Échelle de l'affichage",
+  SET_WINDOW_SCALE  = "Échelle de la fenêtre",
+  SET_SCALE_HINT    = "100 % = votre échelle de l'interface actuelle",
+  SET_MINIMAP       = "Afficher le bouton de la minicarte",
+  SET_LANGUAGE      = "Langue",
+  LANG_AUTO         = "Automatique (langue du jeu)",
+  RELOAD_TEXT       = "NetPlayed : la nouvelle langue sera appliquée après le rechargement de l'interface. Recharger maintenant ?",
+  RELOAD            = "Recharger",
+  LATER             = "Plus tard",
+  YES               = "Oui",
+  NO                = "Non",
+  TIP_LEFT          = "Clic gauche : ouvrir la fenêtre",
+  TIP_RIGHT         = "Clic droit : réglages",
+  TIP_DRAG          = "Glisser : déplacer le bouton",
+
+  UNIT_DAY          = "j",
+  HELP = {
+    "|cffffd100/np|r – ouvrir/fermer la fenêtre",
+    "|cffffd100/np hud|r – afficher/masquer le suivi",
+    "|cffffd100/np lock|r – verrouiller/déverrouiller le suivi",
+    "|cffffd100/np config|r – ouvrir les réglages",
+    "|cffffd100/np played|r – résumé dans la discussion",
+    "|cffffd100/np scale <0.5-2>|r – échelle du suivi",
+    "|cffffd100/np reset session|r – réinitialiser la session",
+    "|cffffd100/np reset hud|r – position par défaut du suivi",
+    "|cffffd100/np name|r – afficher le nom détecté du personnage (débogage)",
+  },
+  SUMMARY_HEAD      = "Résumé pour %s (niveau %d) :",
+  SUMMARY_LINE      = "  %s : niveau %s | total %s",
+}
+
+-- Polish (no official client; common community terms) ---------------------
+strings.plPL = {
+  LOADED            = "załadowany. Wpisz |cffffd100/np help|r, aby zobaczyć polecenia.",
+
+  COL_LEVEL         = "Poziom",
+  COL_TOTAL         = "Łącznie",
+  COL_SESSION       = "Sesja",
+
+  ROW_PLAYED        = "Czas gry",
+  ROW_NET           = "Netto (bez AFK)",
+  ROW_ACTIVE        = "Aktywnie (bez AFK i lotów)",
+  ROW_AFK           = "AFK",
+  ROW_FLIGHT        = "Lot",
+  ROW_DUNGEON       = "Loch",
+  ROW_RAID          = "Rajd",
+  ROW_PVP           = "PvP (BG/arena)",
+  ROW_SCENARIO      = "Scenariusz/Delve",
+  ROW_COMBAT        = "Walka",
+  ROW_DEAD          = "Martwy/duch",
+  ROW_RESTING       = "Odpoczynek (karczma/miasto)",
+  ROW_MOUNTED       = "Na wierzchowcu",
+  ROW_GOLD          = "Zdobyte złoto",
+  ROW_GOLD_SPENT    = "Wydane złoto",
+
+  SHORT_PLAYED      = "Czas gry",
+  SHORT_NET         = "Netto",
+  SHORT_ACTIVE      = "Aktywnie",
+  SHORT_AFK         = "AFK",
+  SHORT_FLIGHT      = "Lot",
+  SHORT_DUNGEON     = "Loch",
+  SHORT_RAID        = "Rajd",
+  SHORT_PVP         = "PvP",
+  SHORT_SCENARIO    = "Scenariusz",
+  SHORT_COMBAT      = "Walka",
+  SHORT_DEAD        = "Martwy",
+  SHORT_RESTING     = "Odpoczynek",
+  SHORT_MOUNTED     = "Wierzchowiec",
+  SHORT_GOLD        = "Złoto +",
+  SHORT_GOLD_SPENT  = "Złoto -",
+
+  SUM               = "Suma",
+  MONEY             = "Złoto",
+  SET_GOLD_IGNORE   = "Ignoruj złoto z poczty i wymiany",
+  SET_GOLD_IGNORE_TIP = "Złoto odebrane z poczty (np. od własnych postaci lub ze sprzedaży na aukcji) albo otrzymane w wymianie nie jest liczone jako zdobyte/wydane.",
+
+  TAB_OVERVIEW      = "Postacie",
+  TAB_SETTINGS      = "Ustawienia",
+  ALL_CHARACTERS    = "Wszystkie postacie",
+  CHARACTER         = "Postać",
+  LEVEL_SHORT       = "Poz.",
+  REACHED           = "Ukończono",
+  PARTIAL_HINT      = "* = poziom śledzony tylko częściowo (dodatek zainstalowany w trakcie poziomu). Czas gry jest dokładny, pozostałe wartości obejmują tylko śledzoną część.",
+  TRACKING_SINCE    = "Śledzone od: %s",
+  NO_LEVELS         = "Brak danych o poziomach.",
+  DELETE_CHAR       = "Usuń postać",
+  DELETE_CONFIRM    = "Na pewno usunąć wszystkie dane NetPlayed dla %s?",
+  CURRENT           = "bieżący",
+  AVG_LEVEL         = "Śr. na poziom (ukończone): %s  |  netto: %s",
+
+  SET_ROWS          = "Wyświetlane wiersze",
+  SET_COLUMNS       = "Wyświetlane kolumny",
+  SET_GENERAL       = "Ogólne",
+  SET_SHOW_HUD      = "Pokaż panel śledzenia",
+  SET_LOCK_HUD      = "Zablokuj panel",
+  SET_PERCENT       = "Pokaż udział w czasie gry (%)",
+  SET_SILENT        = "Ukryj automatyczny komunikat /played",
+  SET_AFK_LEAD      = "Licz opóźnienie auto-AFK (5 min) jako AFK",
+  SET_AFK_LEAD_TIP  = "Gra oznacza cię jako AFK dopiero po 5 minutach bez aktywności. Po włączeniu te 5 minut zostanie doliczone wstecz do czasu AFK. Ręczne /afk jest rozpoznawane i niczego nie dolicza.",
+  SET_COMBAT_HIDE   = "Ukryj panel podczas walki",
+  RESET_HUD         = "Resetuj pozycję",
+  RESET_SESSION     = "Resetuj sesję",
+  OPEN_WINDOW       = "Otwórz NetPlayed",
+  SET_SCALE         = "Skala",
+  SET_HUD_SCALE     = "Skala panelu",
+  SET_WINDOW_SCALE  = "Skala okna",
+  SET_SCALE_HINT    = "100% = obecna skala interfejsu",
+  SET_MINIMAP       = "Pokaż przycisk przy minimapie",
+  SET_LANGUAGE      = "Język",
+  LANG_AUTO         = "Automatycznie (język gry)",
+  RELOAD_TEXT       = "NetPlayed: nowy język zostanie zastosowany po przeładowaniu interfejsu. Przeładować teraz?",
+  RELOAD            = "Przeładuj",
+  LATER             = "Później",
+  YES               = "Tak",
+  NO                = "Nie",
+  TIP_LEFT          = "LPM: otwórz okno",
+  TIP_RIGHT         = "PPM: ustawienia",
+  TIP_DRAG          = "Przeciągnij: przesuń przycisk",
+
+  HELP = {
+    "|cffffd100/np|r – otwórz/zamknij okno",
+    "|cffffd100/np hud|r – pokaż/ukryj panel",
+    "|cffffd100/np lock|r – zablokuj/odblokuj panel",
+    "|cffffd100/np config|r – otwórz ustawienia",
+    "|cffffd100/np played|r – podsumowanie na czacie",
+    "|cffffd100/np scale <0.5-2>|r – skala panelu",
+    "|cffffd100/np reset session|r – resetuj sesję",
+    "|cffffd100/np reset hud|r – resetuj pozycję panelu",
+    "|cffffd100/np name|r – pokaż rozpoznaną nazwę postaci (debug)",
+  },
+  SUMMARY_HEAD      = "Podsumowanie dla %s (poziom %d):",
+  SUMMARY_LINE      = "  %s: poziom %s | łącznie %s",
+}
+
+-- Russian -----------------------------------------------------------------
+strings.ruRU = {
+  LOADED            = "загружен. Введите |cffffd100/np help|r, чтобы увидеть команды.",
+
+  COL_LEVEL         = "Уровень",
+  COL_TOTAL         = "Всего",
+  COL_SESSION       = "Сессия",
+
+  ROW_PLAYED        = "Время в игре",
+  ROW_NET           = "Чистое время (без АФК)",
+  ROW_ACTIVE        = "Активно (без АФК/полётов)",
+  ROW_AFK           = "Отсутствие (АФК)",
+  ROW_FLIGHT        = "Полёт",
+  ROW_DUNGEON       = "Подземелье",
+  ROW_RAID          = "Рейд",
+  ROW_PVP           = "PvP (поле боя/арена)",
+  ROW_SCENARIO      = "Сценарий/вылазка",
+  ROW_COMBAT        = "Бой",
+  ROW_DEAD          = "Мёртв/призрак",
+  ROW_RESTING       = "Отдых (таверна/город)",
+  ROW_MOUNTED       = "Верхом",
+  ROW_GOLD          = "Получено золота",
+  ROW_GOLD_SPENT    = "Потрачено золота",
+
+  SHORT_PLAYED      = "В игре",
+  SHORT_NET         = "Чистое",
+  SHORT_ACTIVE      = "Активно",
+  SHORT_AFK         = "АФК",
+  SHORT_FLIGHT      = "Полёт",
+  SHORT_DUNGEON     = "Подзем.",
+  SHORT_RAID        = "Рейд",
+  SHORT_PVP         = "PvP",
+  SHORT_SCENARIO    = "Сценарий",
+  SHORT_COMBAT      = "Бой",
+  SHORT_DEAD        = "Мёртв",
+  SHORT_RESTING     = "Отдых",
+  SHORT_MOUNTED     = "Верхом",
+  SHORT_GOLD        = "Золото +",
+  SHORT_GOLD_SPENT  = "Золото -",
+
+  SUM               = "Сумма",
+  MONEY             = "Золото",
+  SET_GOLD_IGNORE   = "Не учитывать золото из почты и обмена",
+  SET_GOLD_IGNORE_TIP = "Золото, полученное по почте (например, от своих персонажей или с аукциона) или при обмене, не учитывается как полученное/потраченное.",
+
+  TAB_OVERVIEW      = "Персонажи",
+  TAB_SETTINGS      = "Параметры",
+  ALL_CHARACTERS    = "Все персонажи",
+  CHARACTER         = "Персонаж",
+  LEVEL_SHORT       = "Ур.",
+  REACHED           = "Завершено",
+  PARTIAL_HINT      = "* = уровень учтён частично (модификация установлена посреди уровня). Время в игре точное, остальные значения охватывают только учтённую часть.",
+  TRACKING_SINCE    = "Учёт с: %s",
+  NO_LEVELS         = "Данных по уровням пока нет.",
+  DELETE_CHAR       = "Удалить персонажа",
+  DELETE_CONFIRM    = "Удалить все данные NetPlayed для %s?",
+  CURRENT           = "текущий",
+  AVG_LEVEL         = "Среднее за уровень (завершённые): %s  |  чистое: %s",
+
+  SET_ROWS          = "Показываемые строки",
+  SET_COLUMNS       = "Показываемые столбцы",
+  SET_GENERAL       = "Общие",
+  SET_SHOW_HUD      = "Показывать панель",
+  SET_LOCK_HUD      = "Закрепить панель",
+  SET_PERCENT       = "Показывать долю от времени в игре",
+  SET_SILENT        = "Скрывать автоматический вывод /played",
+  SET_AFK_LEAD      = "Считать задержку авто-АФК (5 мин) как АФК",
+  SET_AFK_LEAD_TIP  = "Игра помечает вас как отсутствующего только после 5 минут бездействия. Если включено, эти 5 минут задним числом добавляются ко времени АФК. Ручной /afk распознаётся и ничего не добавляет.",
+  SET_COMBAT_HIDE   = "Скрывать панель в бою",
+  RESET_HUD         = "Сброс позиции",
+  RESET_SESSION     = "Сбросить сессию",
+  OPEN_WINDOW       = "Открыть NetPlayed",
+  SET_SCALE         = "Масштаб",
+  SET_HUD_SCALE     = "Масштаб панели",
+  SET_WINDOW_SCALE  = "Масштаб окна",
+  SET_SCALE_HINT    = "100 % = текущий масштаб интерфейса",
+  SET_MINIMAP       = "Показывать кнопку у мини-карты",
+  SET_LANGUAGE      = "Язык",
+  LANG_AUTO         = "Автоматически (язык игры)",
+  RELOAD_TEXT       = "NetPlayed: новый язык будет применён после перезагрузки интерфейса. Перезагрузить сейчас?",
+  RELOAD            = "Перезагрузить",
+  LATER             = "Позже",
+  YES               = "Да",
+  NO                = "Нет",
+  TIP_LEFT          = "ЛКМ: открыть окно",
+  TIP_RIGHT         = "ПКМ: параметры",
+  TIP_DRAG          = "Перетащить: переместить кнопку",
+
+  UNIT_DAY          = "д",
+  UNIT_HOUR         = "ч",
+  UNIT_MIN          = "м",
+  UNIT_SEC          = "с",
+  HELP = {
+    "|cffffd100/np|r – открыть/закрыть окно",
+    "|cffffd100/np hud|r – показать/скрыть панель",
+    "|cffffd100/np lock|r – закрепить/открепить панель",
+    "|cffffd100/np config|r – открыть параметры",
+    "|cffffd100/np played|r – сводка в чат",
+    "|cffffd100/np scale <0.5-2>|r – масштаб панели",
+    "|cffffd100/np reset session|r – сбросить сессию",
+    "|cffffd100/np reset hud|r – сбросить позицию панели",
+    "|cffffd100/np name|r – показать распознанное имя персонажа (отладка)",
+  },
+  SUMMARY_HEAD      = "Сводка для %s (уровень %d):",
+  SUMMARY_LINE      = "  %s: уровень %s | всего %s",
+}
+
+ns.SetLanguage("auto")

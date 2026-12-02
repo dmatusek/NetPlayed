@@ -11,6 +11,7 @@
 - **All characters at a glance**: total played, AFK and gold across your account
 - **Exact /played sync** with the server at login and on level up, without chat spam
 - **Fully configurable**: choose which rows and columns to show, display and window scale
+- **Languages**: English, German, French, Polish, Russian
 - **Lightweight and clean**: a small text display, no clutter
 
 ## How to use
