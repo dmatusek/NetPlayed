@@ -113,3 +113,14 @@ UI/Widgets.lua     Kleine UI-Helfer (mit Fallbacks, falls Templates fehlen)
 UI/Display.lua     Die kompakte Anzeige
 UI/MainWindow.lua  Übersichtsfenster und Einstellungen
 ```
+
+## Icon
+
+`media/icon.svg` ist die Vorlage. `media/icon-400.png` ist das Projektbild für
+CurseForge, `media/icon.tga` das Ingame-Icon (64×64, in der TOC eingebunden).
+Neu erzeugen mit:
+
+```
+npm i @resvg/resvg-js@2.6.2
+node tools/render-icon.js media/icon.svg media
+```

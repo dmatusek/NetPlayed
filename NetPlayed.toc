@@ -4,7 +4,7 @@
 ## Notes-deDE: AFK- & Spielzeit (/played) pro Level und Charakter: Netto-Levelzeit ohne AFK, dazu Flug, Dungeon und Gold.
 ## Version: 0.1.0
 ## SavedVariables: NetPlayedDB
-## IconTexture: Interface\Icons\Spell_Holy_BorrowedTime
+## IconTexture: Interface\AddOns\NetPlayed\media\icon
 ## AddonCompartmentFunc: NetPlayed_OnAddonCompartmentClick
 ## AddonCompartmentFuncOnEnter: NetPlayed_OnAddonCompartmentEnter
 ## AddonCompartmentFuncOnLeave: NetPlayed_OnAddonCompartmentLeave
