@@ -9,6 +9,9 @@ Tracks `/played` per level and per character and subtracts AFK time, so you see
 your **net leveling time**. It also tracks flight, dungeon and other time
 categories plus gold earned and spent.
 
+**Download:** [NetPlayed on CurseForge](https://www.curseforge.com/wow/addons/netplayed)
+· [GitHub releases](https://github.com/dmatusek/NetPlayed/releases)
+
 ## Screenshots
 
 <p>
@@ -23,7 +26,12 @@ categories plus gold earned and spent.
 
 ## Installation
 
-Copy or clone this folder to `World of Warcraft/<client>/Interface/AddOns/NetPlayed`.
+Install it with the CurseForge app, or download the zip from
+[CurseForge](https://www.curseforge.com/wow/addons/netplayed) or the
+[GitHub releases](https://github.com/dmatusek/NetPlayed/releases) and unpack it
+into `World of Warcraft/<client>/Interface/AddOns/`.
+
+For development, copy or clone this folder to `World of Warcraft/<client>/Interface/AddOns/NetPlayed`.
 The folder must be named `NetPlayed`.
 
 If the client marks the addon as out of date, set `## Interface:` in
