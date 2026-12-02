@@ -16,9 +16,9 @@ local selectedKey
 
 local function SortedCharKeys()
   local keys = {}
-  for k in pairs(AFKTrackerDB.chars) do table.insert(keys, k) end
+  for k in pairs(NetPlayedDB.chars) do table.insert(keys, k) end
   table.sort(keys, function(a, b)
-    local ca, cb = AFKTrackerDB.chars[a], AFKTrackerDB.chars[b]
+    local ca, cb = NetPlayedDB.chars[a], NetPlayedDB.chars[b]
     return (ca.total.played or 0) > (cb.total.played or 0)
   end)
   return keys
@@ -93,13 +93,13 @@ end
 
 local function RefreshCharList()
   local keys = SortedCharKeys()
-  if not selectedKey or not AFKTrackerDB.chars[selectedKey] then
+  if not selectedKey or not NetPlayedDB.chars[selectedKey] then
     selectedKey = ns.charKey or keys[1]
   end
 
   local sum = { played = 0, afk = 0, money = 0 }
   for i, key in ipairs(keys) do
-    local c = AFKTrackerDB.chars[key]
+    local c = NetPlayedDB.chars[key]
     sum.played = sum.played + (c.total.played or 0)
     sum.afk = sum.afk + (c.total.afk or 0)
     sum.money = sum.money + (c.money or 0)
@@ -143,7 +143,7 @@ local function RefreshCharList()
 end
 
 local function RefreshDetail()
-  local char = selectedKey and AFKTrackerDB.chars[selectedKey]
+  local char = selectedKey and NetPlayedDB.chars[selectedKey]
   PoolReset(ov.headPool)
   PoolReset(ov.pool)
   if not char then
@@ -257,8 +257,8 @@ local function BuildOverview(page)
   ov.deleteBtn = W.CreateButton(detail, L.DELETE_CHAR, 130, 20)
   ov.deleteBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
   ov.deleteBtn:SetScript("OnClick", function()
-    local char = AFKTrackerDB.chars[selectedKey]
-    if char then StaticPopup_Show("AFKTRACKER_DELETE_CHAR", char.name or selectedKey) end
+    local char = NetPlayedDB.chars[selectedKey]
+    if char then StaticPopup_Show("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
   end)
 
   -- fixed header (column names + sum line)
@@ -289,13 +289,13 @@ local function BuildOverview(page)
   ov.pool = NewPool(tcontent)
 end
 
-StaticPopupDialogs["AFKTRACKER_DELETE_CHAR"] = {
+StaticPopupDialogs["NETPLAYED_DELETE_CHAR"] = {
   text = L.DELETE_CONFIRM,
   button1 = YES or "Yes",
   button2 = NO or "No",
   OnAccept = function()
     if selectedKey and selectedKey ~= ns.charKey then
-      AFKTrackerDB.chars[selectedKey] = nil
+      NetPlayedDB.chars[selectedKey] = nil
       selectedKey = nil
       ns.RefreshMainWindow()
     end
@@ -386,13 +386,13 @@ local function SelectTab(name)
 end
 
 local function CreateMainWindow()
-  win = W.CreatePanel("AFKTrackerMainWindow", UIParent, WIN_W, WIN_H)
+  win = W.CreatePanel("NetPlayedMainWindow", UIParent, WIN_W, WIN_H)
   win:SetPoint("CENTER")
   win:SetFrameStrata("DIALOG")
   win:SetToplevel(true)
   W.MakeMovable(win)
   win:Hide()
-  table.insert(UISpecialFrames, "AFKTrackerMainWindow") -- close with ESC
+  table.insert(UISpecialFrames, "NetPlayedMainWindow") -- close with ESC
   W.CreateCloseButton(win)
 
   local title = Text(win, "GameFontNormal")

@@ -1,0 +1,16 @@
+## Interface: 16001
+## Title: NetPlayed
+## Notes: AFK & played time per level and character: net leveling time without AFK, plus flight, dungeon and gold.
+## Notes-deDE: AFK- & Spielzeit (/played) pro Level und Charakter: Netto-Levelzeit ohne AFK, dazu Flug, Dungeon und Gold.
+## Version: 0.1.0
+## SavedVariables: NetPlayedDB
+## IconTexture: Interface\Icons\Spell_Holy_BorrowedTime
+## AddonCompartmentFunc: NetPlayed_OnAddonCompartmentClick
+## AddonCompartmentFuncOnEnter: NetPlayed_OnAddonCompartmentEnter
+## AddonCompartmentFuncOnLeave: NetPlayed_OnAddonCompartmentLeave
+
+Locales.lua
+Core.lua
+UI\Widgets.lua
+UI\Display.lua
+UI\MainWindow.lua

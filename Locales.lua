@@ -5,8 +5,8 @@ local L = setmetatable({}, { __index = function(_, k) return k end })
 ns.L = L
 
 -- English (default) ----------------------------------------------------------
-L.ADDON_NAME        = "AFK Tracker"
-L.LOADED            = "loaded. Type |cffffd100/afkt help|r for commands."
+L.ADDON_NAME        = "NetPlayed"
+L.LOADED            = "loaded. Type |cffffd100/np help|r for commands."
 
 L.COL_LEVEL         = "Level"
 L.COL_TOTAL         = "Total"
@@ -60,7 +60,7 @@ L.PARTIAL_HINT      = "* = level only partially tracked (addon installed mid-lev
 L.TRACKING_SINCE    = "Tracked since: %s"
 L.NO_LEVELS         = "No level data yet."
 L.DELETE_CHAR       = "Delete character"
-L.DELETE_CONFIRM    = "Really delete all AFK Tracker data for %s?"
+L.DELETE_CONFIRM    = "Really delete all NetPlayed data for %s?"
 L.CURRENT           = "current"
 L.AVG_LEVEL         = "Avg. per level (finished): %s  |  net: %s"
 
@@ -76,26 +76,26 @@ L.SET_AFK_LEAD_TIP  = "The game sets you AFK only after 5 minutes of inactivity.
 L.SET_COMBAT_HIDE   = "Hide display in combat"
 L.RESET_HUD         = "Reset display position"
 L.RESET_SESSION     = "Reset session"
-L.OPEN_WINDOW       = "Open AFK Tracker"
+L.OPEN_WINDOW       = "Open NetPlayed"
 
 L.DAY               = "d"
 L.HELP = {
-  "|cffffd100/afkt|r – open/close the overview window",
-  "|cffffd100/afkt hud|r – show/hide the display",
-  "|cffffd100/afkt lock|r – lock/unlock the display",
-  "|cffffd100/afkt config|r – open settings",
-  "|cffffd100/afkt played|r – print summary to chat",
-  "|cffffd100/afkt scale <0.5-2>|r – display scale",
-  "|cffffd100/afkt reset session|r – reset session values",
-  "|cffffd100/afkt reset hud|r – reset display position",
-  "|cffffd100/afkt name|r – show detected character name (debug)",
+  "|cffffd100/np|r – open/close the overview window",
+  "|cffffd100/np hud|r – show/hide the display",
+  "|cffffd100/np lock|r – lock/unlock the display",
+  "|cffffd100/np config|r – open settings",
+  "|cffffd100/np played|r – print summary to chat",
+  "|cffffd100/np scale <0.5-2>|r – display scale",
+  "|cffffd100/np reset session|r – reset session values",
+  "|cffffd100/np reset hud|r – reset display position",
+  "|cffffd100/np name|r – show detected character name (debug)",
 }
 L.SUMMARY_HEAD      = "Summary for %s (level %d):"
 L.SUMMARY_LINE      = "  %s: level %s | total %s"
 
 -- German ---------------------------------------------------------------------
 if GetLocale() == "deDE" then
-  L.LOADED            = "geladen. |cffffd100/afkt help|r für Befehle."
+  L.LOADED            = "geladen. |cffffd100/np help|r für Befehle."
 
   L.COL_LEVEL         = "Level"
   L.COL_TOTAL         = "Gesamt"
@@ -164,19 +164,19 @@ if GetLocale() == "deDE" then
   L.SET_COMBAT_HIDE   = "Anzeige im Kampf ausblenden"
   L.RESET_HUD         = "Position zurücksetzen"
   L.RESET_SESSION     = "Sitzung zurücksetzen"
-  L.OPEN_WINDOW       = "AFK Tracker öffnen"
+  L.OPEN_WINDOW       = "NetPlayed öffnen"
 
   L.DAY               = "T"
   L.HELP = {
-    "|cffffd100/afkt|r – Übersichtsfenster öffnen/schließen",
-    "|cffffd100/afkt hud|r – Anzeige ein-/ausblenden",
-    "|cffffd100/afkt lock|r – Anzeige fixieren/lösen",
-    "|cffffd100/afkt config|r – Einstellungen öffnen",
-    "|cffffd100/afkt played|r – Zusammenfassung im Chat",
-    "|cffffd100/afkt scale <0.5-2>|r – Skalierung der Anzeige",
-    "|cffffd100/afkt reset session|r – Sitzungswerte zurücksetzen",
-    "|cffffd100/afkt reset hud|r – Anzeigeposition zurücksetzen",
-    "|cffffd100/afkt name|r – erkannten Charakternamen anzeigen (Debug)",
+    "|cffffd100/np|r – Übersichtsfenster öffnen/schließen",
+    "|cffffd100/np hud|r – Anzeige ein-/ausblenden",
+    "|cffffd100/np lock|r – Anzeige fixieren/lösen",
+    "|cffffd100/np config|r – Einstellungen öffnen",
+    "|cffffd100/np played|r – Zusammenfassung im Chat",
+    "|cffffd100/np scale <0.5-2>|r – Skalierung der Anzeige",
+    "|cffffd100/np reset session|r – Sitzungswerte zurücksetzen",
+    "|cffffd100/np reset hud|r – Anzeigeposition zurücksetzen",
+    "|cffffd100/np name|r – erkannten Charakternamen anzeigen (Debug)",
   }
   L.SUMMARY_HEAD      = "Zusammenfassung für %s (Level %d):"
   L.SUMMARY_LINE      = "  %s: Level %s | Gesamt %s"

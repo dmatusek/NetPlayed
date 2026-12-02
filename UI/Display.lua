@@ -152,7 +152,7 @@ end
 
 function ns.CreateDisplay()
   if f then return end
-  f = W.CreatePanel("AFKTrackerDisplay", UIParent, 200, 60)
+  f = W.CreatePanel("NetPlayedDisplay", UIParent, 200, 60)
   W.ApplyBackdrop(f, 0.6)
   f:SetFrameStrata("LOW")
   W.MakeMovable(f, SavePosition)

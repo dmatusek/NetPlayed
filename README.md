@@ -1,16 +1,20 @@
-# AFK Tracker
+# NetPlayed – AFK & Played Time per Level
 
 WoW-Addon für **WoW Forever** (Midnight-Schnittstelle, Interface `16001`).
 Erfasst pro Charakter und pro Level die Spielzeit (`/played`), die AFK-Zeit
-und die Netto-Levelzeit ohne AFK sowie weitere Zeiten wie Flug und Dungeon.
+und die **Netto-Levelzeit ohne AFK** sowie weitere Zeiten wie Flug und Dungeon
+und das eingenommene Gold.
+
+> Tracks /played per level and character and subtracts AFK time. Net leveling
+> time, AFK time, flight, dungeon and gold tracking. WoW Forever.
 
 ## Installation
 
-Den Ordner `AFKTracker` (dieses Repo) nach `World of Warcraft/<Client>/Interface/AddOns/AFKTracker` kopieren oder klonen.
-Der Ordnername muss `AFKTracker` heißen.
+Den Ordner `NetPlayed` (dieses Repo) nach `World of Warcraft/<Client>/Interface/AddOns/NetPlayed` kopieren oder klonen.
+Der Ordnername muss `NetPlayed` heißen.
 
 Falls der Client das Addon als „veraltet“ markiert, die Zeile `## Interface:` in
-`AFKTracker.toc` an den Wert von `/dump select(4, GetBuildInfo())` anpassen.
+`NetPlayed.toc` an den Wert von `/dump select(4, GetBuildInfo())` anpassen.
 
 ## Was wird erfasst?
 
@@ -58,7 +62,7 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
 
 - **Anzeige**: ein kleiner Textblock, per Linksklick verschiebbar. Rechtsklick
   öffnet das Übersichtsfenster.
-- **Übersichtsfenster** (`/afkt`):
+- **Übersichtsfenster** (`/np`):
   - **Charaktere**: links alle Charaktere mit Gesamtzeit und AFK, oben die Summe
     über alle Charaktere (inkl. Gold). Rechts eine Tabelle pro Level, das
     aktuelle Level oben, mit Gespielt, Netto, AFK, weiteren eingeblendeten
@@ -73,15 +77,15 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
 ### Befehle
 
 ```
-/afkt                 Übersichtsfenster öffnen/schließen
-/afkt hud             Anzeige ein-/ausblenden
-/afkt lock            Anzeige fixieren/lösen
-/afkt config          Einstellungen öffnen
-/afkt played          Zusammenfassung in den Chat
-/afkt scale 1.2       Skalierung der Anzeige (0.5–2)
-/afkt reset session   Sitzungswerte zurücksetzen
-/afkt reset hud       Anzeigeposition zurücksetzen
-/afkt name            erkannten Charakternamen und alle Namensquellen anzeigen
+/np                 Übersichtsfenster öffnen/schließen
+/np hud             Anzeige ein-/ausblenden
+/np lock            Anzeige fixieren/lösen
+/np config          Einstellungen öffnen
+/np played          Zusammenfassung in den Chat
+/np scale 1.2       Skalierung der Anzeige (0.5–2)
+/np reset session   Sitzungswerte zurücksetzen
+/np reset hud       Anzeigeposition zurücksetzen
+/np name            erkannten Charakternamen und alle Namensquellen anzeigen
 ```
 
 ### Charakternamen (Vor- und Nachname)
@@ -91,18 +95,18 @@ teils nur den Vornamen. Deshalb prüft das Addon mehrere Quellen
 (`UnitName`, `UnitFullName`, `GetUnitName`, Namensfeld im Spielerfenster) und
 nimmt den ersten Wert der Form „Vorname Nachname“. Wird der volle Name erst
 später erkannt, werden die bisher unter dem Vornamen gespeicherten Daten
-automatisch übernommen. `/afkt name` zeigt, welche Quelle was liefert.
+automatisch übernommen. `/np name` zeigt, welche Quelle was liefert.
 
 ## Daten
 
-Gespeichert wird accountweit in `WTF/Account/<ACCOUNT>/SavedVariables/AFKTracker.lua`
-(`AFKTrackerDB`). Darin liegen die Einstellungen und alle Charaktere mit ihren
+Gespeichert wird accountweit in `WTF/Account/<ACCOUNT>/SavedVariables/NetPlayed.lua`
+(`NetPlayedDB`). Darin liegen die Einstellungen und alle Charaktere mit ihren
 Gesamtwerten und Levelwerten.
 
 ## Dateien
 
 ```
-AFKTracker.toc     Addon-Metadaten
+NetPlayed.toc      Addon-Metadaten
 Locales.lua        Texte (Deutsch / Englisch)
 Core.lua           Datenmodell, Zeiterfassung, /played-Abgleich, Slash-Befehle
 UI/Widgets.lua     Kleine UI-Helfer (mit Fallbacks, falls Templates fehlen)

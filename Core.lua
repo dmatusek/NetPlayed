@@ -1,8 +1,8 @@
 local ADDON_NAME, ns = ...
 local L = ns.L
 
-local AFKT = CreateFrame("Frame")
-ns.AFKT = AFKT
+local NP = CreateFrame("Frame")
+ns.NP = NP
 
 --------------------------------------------------------------------------------
 -- Row / category definitions
@@ -181,7 +181,7 @@ end
 
 -- All places that might hold the character name. WoW Forever characters have
 -- first and last name ("Katy Praylie"), but the classic APIs may return only
--- the first name, so several sources are checked. Used by /afkt name, too.
+-- the first name, so several sources are checked. Used by /np name, too.
 function ns.NameSources()
   local first, second = UnitName("player")
   local sources = {
@@ -235,7 +235,7 @@ end
 
 -- Moves a character entry to a new key (e.g. once the full name is known).
 local function MoveChar(oldKey, newKey, newName)
-  local db = AFKTrackerDB
+  local db = NetPlayedDB
   local char = db.chars[oldKey]
   if not char or oldKey == newKey or db.chars[newKey] then return false end
   db.chars[newKey] = char
@@ -268,7 +268,7 @@ end
 
 local function InitCharacter()
   local key, name, realm = CharKey()
-  local db = AFKTrackerDB
+  local db = NetPlayedDB
   -- Migrate data saved under the first name only.
   local firstName = UnitName("player")
   if not db.chars[key] and firstName and firstName ~= name then
@@ -359,7 +359,7 @@ local lastAFKEnd = 0     -- GetTime() of the last AFK end
 local sessionStartGT = 0 -- GetTime() at login
 
 local function OnAFKStart()
-  if not AFKTrackerDB.settings.afkLead then return end
+  if not NetPlayedDB.settings.afkLead then return end
   local now = GetTime()
   local extra = math.min(AFK_LEAD_SECONDS, now - math.max(lastAFKEnd, sessionStartGT))
   if extra <= 0 then return end
@@ -476,7 +476,7 @@ end
 
 function ns.RequestPlayed(silent)
   if not RequestTimePlayed then return end
-  if silent and AFKTrackerDB.settings.silentPlayed then
+  if silent and NetPlayedDB.settings.silentPlayed then
     HookPlayedOutput()
     suppressPlayedUntil = GetTime() + 5
   end
@@ -527,27 +527,27 @@ end
 -- Events
 --------------------------------------------------------------------------------
 
-AFKT:RegisterEvent("ADDON_LOADED")
-AFKT:RegisterEvent("PLAYER_LOGIN")
-AFKT:RegisterEvent("PLAYER_LEVEL_UP")
-AFKT:RegisterEvent("TIME_PLAYED_MSG")
-AFKT:RegisterEvent("PLAYER_REGEN_DISABLED")
-AFKT:RegisterEvent("PLAYER_REGEN_ENABLED")
-AFKT:RegisterEvent("PLAYER_LOGOUT")
-AFKT:RegisterEvent("PLAYER_MONEY")
-AFKT:RegisterEvent("MAIL_SHOW")
-AFKT:RegisterEvent("MAIL_CLOSED")
-AFKT:RegisterEvent("TRADE_SHOW")
-AFKT:RegisterEvent("TRADE_CLOSED")
+NP:RegisterEvent("ADDON_LOADED")
+NP:RegisterEvent("PLAYER_LOGIN")
+NP:RegisterEvent("PLAYER_LEVEL_UP")
+NP:RegisterEvent("TIME_PLAYED_MSG")
+NP:RegisterEvent("PLAYER_REGEN_DISABLED")
+NP:RegisterEvent("PLAYER_REGEN_ENABLED")
+NP:RegisterEvent("PLAYER_LOGOUT")
+NP:RegisterEvent("PLAYER_MONEY")
+NP:RegisterEvent("MAIL_SHOW")
+NP:RegisterEvent("MAIL_CLOSED")
+NP:RegisterEvent("TRADE_SHOW")
+NP:RegisterEvent("TRADE_CLOSED")
 
-AFKT:SetScript("OnEvent", function(_, event, ...)
+NP:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
     if ... ~= ADDON_NAME then return end
-    AFKTrackerDB = AFKTrackerDB or {}
-    AFKTrackerDB.chars = AFKTrackerDB.chars or {}
-    AFKTrackerDB.settings = CopyDefaults(DEFAULTS, AFKTrackerDB.settings or {})
-    AFKTrackerDB.version = 1
-    ns.settings = AFKTrackerDB.settings
+    NetPlayedDB = NetPlayedDB or {}
+    NetPlayedDB.chars = NetPlayedDB.chars or {}
+    NetPlayedDB.settings = CopyDefaults(DEFAULTS, NetPlayedDB.settings or {})
+    NetPlayedDB.version = 1
+    ns.settings = NetPlayedDB.settings
 
   elseif event == "PLAYER_LOGIN" then
     InitCharacter()
@@ -608,9 +608,9 @@ end
 -- Slash commands
 --------------------------------------------------------------------------------
 
-SLASH_AFKTRACKER1 = "/afkt"
-SLASH_AFKTRACKER2 = "/afktracker"
-SlashCmdList.AFKTRACKER = function(msg)
+SLASH_NETPLAYED1 = "/np"
+SLASH_NETPLAYED2 = "/netplayed"
+SlashCmdList.NETPLAYED = function(msg)
   msg = strtrim((msg or ""):lower())
   local cmd, rest = msg:match("^(%S*)%s*(.-)$")
   local s = ns.settings
@@ -654,7 +654,7 @@ end
 -- Addon compartment (minimap addon menu)
 --------------------------------------------------------------------------------
 
-function AFKTracker_OnAddonCompartmentClick(_, button)
+function NetPlayed_OnAddonCompartmentClick(_, button)
   if button == "RightButton" then
     ns.ShowMainWindow("settings")
   else
@@ -662,7 +662,7 @@ function AFKTracker_OnAddonCompartmentClick(_, button)
   end
 end
 
-function AFKTracker_OnAddonCompartmentEnter(_, menuButton)
+function NetPlayed_OnAddonCompartmentEnter(_, menuButton)
   if not GameTooltip then return end
   GameTooltip:SetOwner(menuButton or UIParent, "ANCHOR_LEFT")
   GameTooltip:AddLine(L.ADDON_NAME)
@@ -676,6 +676,6 @@ function AFKTracker_OnAddonCompartmentEnter(_, menuButton)
   GameTooltip:Show()
 end
 
-function AFKTracker_OnAddonCompartmentLeave()
+function NetPlayed_OnAddonCompartmentLeave()
   if GameTooltip then GameTooltip:Hide() end
 end
