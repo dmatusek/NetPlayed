@@ -8,6 +8,10 @@ local PAD = 8
 local LINE_H = 14
 local VALUE_W = 64
 local VALUE_W_PCT = 96
+local GEAR_SIZE = 12
+local GEAR_SPACE = GEAR_SIZE + 4  -- extra width on the right for the gear
+local GEAR_ALPHA = 0.35
+local GEAR_TEXTURE = "Interface\\AddOns\\NetPlayed\\media\\gear"
 
 local f
 local pool = {}
@@ -113,7 +117,7 @@ function ns.UpdateDisplayLayout()
     y = y - LINE_H
   end
 
-  f:SetSize(PAD * 2 + labelW + #layout.cols * valueW, -y + PAD - 2)
+  f:SetSize(PAD * 2 + labelW + #layout.cols * valueW + GEAR_SPACE, -y + PAD - 2)
   f:SetScale(s.hudScale or 1)
   ns.UpdateDisplay()
 end
@@ -157,6 +161,27 @@ function ns.CreateDisplay()
   f:SetFrameStrata("LOW")
   W.MakeMovable(f, SavePosition)
   f.canMove = function() return not ns.settings.lockHUD end
+  -- Small gear in the top right corner: opens the settings.
+  local gear = CreateFrame("Button", nil, f)
+  gear:SetSize(GEAR_SIZE, GEAR_SIZE)
+  gear:SetPoint("TOPRIGHT", f, "TOPRIGHT", -5, -5)
+  local tex = gear:CreateTexture(nil, "ARTWORK")
+  tex:SetAllPoints()
+  tex:SetTexture(GEAR_TEXTURE)
+  tex:SetVertexColor(0.7, 0.75, 0.8)
+  gear:SetAlpha(GEAR_ALPHA)
+  gear:SetScript("OnClick", function() ns.ShowMainWindow("settings") end)
+  gear:SetScript("OnEnter", function(self)
+    self:SetAlpha(1)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:AddLine(L.TAB_SETTINGS, 1, 1, 1)
+    GameTooltip:Show()
+  end)
+  gear:SetScript("OnLeave", function(self)
+    self:SetAlpha(GEAR_ALPHA)
+    GameTooltip:Hide()
+  end)
+
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then ns.ToggleMainWindow() end
   end)

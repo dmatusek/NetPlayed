@@ -10,6 +10,7 @@ section into the new version.
 ## [Unreleased]
 
 ### Added
+- Small gear in the top right corner of the display that opens the settings.
 - Changelog; release notes for GitHub and CurseForge are taken from it.
 
 ## [0.2.1] - 2026-12-02

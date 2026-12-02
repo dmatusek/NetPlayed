@@ -38,4 +38,9 @@ if (fs.existsSync(transparentPath)) {
   fs.writeFileSync(`${outDir}/icon-400-transparent.png`, render(t, 400).asPng());
   writeTga(`${outDir}/icon-transparent.tga`, render(t, 64));
 }
+// Small gear for the settings button (white, tinted in game).
+const gearPath = svgPath.replace(/icon\.svg$/, 'gear.svg');
+if (fs.existsSync(gearPath)) {
+  writeTga(`${outDir}/gear.tga`, render(fs.readFileSync(gearPath, 'utf8'), 32));
+}
 console.log('done');

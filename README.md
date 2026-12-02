@@ -62,7 +62,7 @@ character is stored as well.
 ## Usage
 
 - **Display**: a small text block, drag with left click, right click opens the
-  window.
+  window. The small gear in its top right corner opens the settings.
 - **Window** (`/np`):
   - **Characters**: all characters with total and AFK time on the left, the sum
     over all characters (incl. gold) on top. On the right a per-level table,
