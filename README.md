@@ -105,8 +105,7 @@ returns.
 
 English, German, French and Russian. By default the addon uses the
 language of the game client (English if the client language is not supported).
-Settings → Language lets you pick another one; a UI reload applies the
-change everywhere.
+Settings → Language lets you pick another one; it applies immediately.
 
 Terms follow the official WoW Forever client texts (GlobalStrings, see
 [Ketho/BlizzardInterfaceResources](https://github.com/Ketho/BlizzardInterfaceResources/tree/forever/Resources/GlobalStrings)),

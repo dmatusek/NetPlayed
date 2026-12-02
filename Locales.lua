@@ -1,7 +1,7 @@
 local _, ns = ...
 
 -- Localization. The language follows the game client by default and can be
--- switched in the settings (a UI reload applies it everywhere).
+-- switched in the settings; the change applies immediately.
 --
 -- Terms follow the official WoW Forever client texts (GlobalStrings) where
 -- they exist, e.g. German "Stufe" for level, French "JcJ"/"ABS"/"Donjon",
@@ -116,9 +116,6 @@ strings.enUS = {
   SET_MINIMAP       = "Show minimap button",
   SET_LANGUAGE      = "Language",
   LANG_AUTO         = "Automatic (game language)",
-  RELOAD_TEXT       = "NetPlayed: the new language is applied after reloading the interface. Reload now?",
-  RELOAD            = "Reload",
-  LATER             = "Later",
   YES               = "Yes",
   NO                = "No",
   TIP_LEFT          = "Left-click: open window",
@@ -223,9 +220,6 @@ strings.deDE = {
   SET_MINIMAP       = "Button an der Minikarte anzeigen",
   SET_LANGUAGE      = "Sprache",
   LANG_AUTO         = "Automatisch (Spielsprache)",
-  RELOAD_TEXT       = "NetPlayed: Die neue Sprache wird nach dem Neuladen der Oberfläche übernommen. Jetzt neu laden?",
-  RELOAD            = "Neu laden",
-  LATER             = "Später",
   YES               = "Ja",
   NO                = "Nein",
   TIP_LEFT          = "Linksklick: Fenster öffnen",
@@ -327,9 +321,6 @@ strings.frFR = {
   SET_MINIMAP       = "Afficher le bouton de la minicarte",
   SET_LANGUAGE      = "Langue",
   LANG_AUTO         = "Automatique (langue du jeu)",
-  RELOAD_TEXT       = "NetPlayed : la nouvelle langue sera appliquée après le rechargement de l'interface. Recharger maintenant ?",
-  RELOAD            = "Recharger",
-  LATER             = "Plus tard",
   YES               = "Oui",
   NO                = "Non",
   TIP_LEFT          = "Clic gauche : ouvrir la fenêtre",
@@ -431,9 +422,6 @@ strings.ruRU = {
   SET_MINIMAP       = "Показывать кнопку у мини-карты",
   SET_LANGUAGE      = "Язык",
   LANG_AUTO         = "Автоматически (язык игры)",
-  RELOAD_TEXT       = "NetPlayed: новый язык будет применён после перезагрузки интерфейса. Перезагрузить сейчас?",
-  RELOAD            = "Перезагрузить",
-  LATER             = "Позже",
   YES               = "Да",
   NO                = "Нет",
   TIP_LEFT          = "ЛКМ: открыть окно",

@@ -293,7 +293,6 @@ end
 -- language (it can change at runtime).
 local POPUP_TEXTS = {
   NETPLAYED_DELETE_CHAR = { "DELETE_CONFIRM", "YES", "NO" },
-  NETPLAYED_RELOAD      = { "RELOAD_TEXT", "RELOAD", "LATER" },
 }
 
 function ns.ShowPopup(name, ...)
@@ -301,11 +300,6 @@ function ns.ShowPopup(name, ...)
   d.text, d.button1, d.button2 = L[t[1]], L[t[2]], L[t[3]]
   StaticPopup_Show(name, ...)
 end
-
-StaticPopupDialogs["NETPLAYED_RELOAD"] = {
-  OnAccept = function() ReloadUI() end,
-  timeout = 0, whileDead = true, hideOnEscape = true, preferredIndex = 3,
-}
 
 StaticPopupDialogs["NETPLAYED_DELETE_CHAR"] = {
   OnAccept = function()
@@ -395,7 +389,7 @@ local function BuildSettings(page)
       if code == (s.language or "auto") then return end
       s.language = code
       ns.SetLanguage(code)
-      ns.ShowPopup("NETPLAYED_RELOAD")
+      ns.RelocalizeUI()
     end, true)
   langPicker:SetPoint("TOPLEFT", x, y)
   table.insert(checkboxes, langPicker)
@@ -472,7 +466,9 @@ local function CreateMainWindow()
   win:SetToplevel(true)
   W.MakeMovable(win)
   win:Hide()
-  table.insert(UISpecialFrames, "NetPlayedMainWindow") -- close with ESC
+  if not tContains(UISpecialFrames, "NetPlayedMainWindow") then
+    table.insert(UISpecialFrames, "NetPlayedMainWindow") -- close with ESC
+  end
   W.CreateCloseButton(win)
 
   win:SetScale(ns.settings.windowScale or 1)
@@ -517,6 +513,33 @@ local function CreateMainWindow()
   SelectTab("overview")
 end
 
+-- Applies a language change without /reload: the display re-lays out its
+-- texts, the main window is rebuilt (position, tab and selection are kept).
+-- The old window frame stays hidden; WoW frames cannot be destroyed, but a
+-- language change is rare, so this is negligible.
+function ns.RelocalizeUI()
+  if ns.UpdateDisplayLayout then ns.UpdateDisplayLayout() end
+  if ns.optionsPanelButton then ns.optionsPanelButton:SetText(L.OPEN_WINDOW) end
+  if not win then return end
+
+  local shown, tab = win:IsShown(), win.activeTab
+  local point, _, relPoint, x, y = win:GetPoint()
+  win:SetScript("OnUpdate", nil)
+  win:Hide()
+  win = nil
+  wipe(tabs); wipe(pages); wipe(checkboxes); wipe(ov)
+
+  CreateMainWindow()
+  if point then
+    win:ClearAllPoints()
+    win:SetPoint(point, UIParent, relPoint, x, y)
+  end
+  if shown then
+    win:Show()
+    SelectTab(tab or "settings")
+  end
+end
+
 function ns.RefreshMainWindow()
   if not win or not win:IsShown() then return end
   if win.activeTab == "overview" then
@@ -550,6 +573,7 @@ function ns.RegisterSettingsPanel()
   t:SetPoint("LEFT", logo, "RIGHT", 6, 0)
   t:SetText(L.ADDON_NAME)
   local b = W.CreateButton(panel, L.OPEN_WINDOW, 180, 24)
+  ns.optionsPanelButton = b
   b:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 4, -12)
   b:SetScript("OnClick", function()
     if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
