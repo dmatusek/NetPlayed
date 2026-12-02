@@ -1,11 +1,11 @@
 local _, ns = ...
 local L, W = ns.L, ns.W
 
-local WIN_W, WIN_H = 860, 470
+local WIN_W, WIN_H = 940, 480
 local LIST_W = 210
 local LINE_H = 16
-local LVL_W, TIME_W, DATE_W = 34, 72, 90
-local MAX_EXTRA_COLS = 4
+local LVL_W, VAL_W, DATE_W = 44, 84, 80
+local SCROLLBAR_W = 24
 
 local win, tabs, pages = nil, {}, {}
 local selectedKey
@@ -52,24 +52,40 @@ local function PoolGet(pool, template, justify)
   return fs
 end
 
+-- Draws one table line: level cell, value cells, date cell.
+local function DrawLine(pool, y, lvlText, values, dateText, template)
+  local parent = pool.parent
+  local x = 0
+  local function Cell(text, width, justify)
+    local fs = PoolGet(pool, template, justify)
+    fs:SetWidth(width)
+    fs:SetPoint("TOPLEFT", parent, "TOPLEFT", x, y)
+    fs:SetText(text)
+    x = x + width
+  end
+  Cell(lvlText, LVL_W, "LEFT")
+  for _, v in ipairs(values) do Cell(v, VAL_W, "RIGHT") end
+  Cell(dateText, DATE_W, "RIGHT")
+end
+
 --------------------------------------------------------------------------------
 -- Overview page
 --------------------------------------------------------------------------------
 
 local ov = {}
 
+-- Played, Net, AFK always; then as many enabled rows as fit the width.
 local function LevelColumns()
   local cols = {
-    { key = "played", label = L.ROW_PLAYED },
-    { key = "net",    label = L.ROW_NET },
-    { key = "afk",    label = L.ROW_AFK },
+    ns.ROW_BY_KEY.played, ns.ROW_BY_KEY.net, ns.ROW_BY_KEY.afk,
   }
-  local extra = 0
+  local width = ov.tableWidth or 600
+  local maxCols = math.max(3, math.floor((width - LVL_W - DATE_W) / VAL_W))
   for _, row in ipairs(ns.ROWS) do
-    if extra < MAX_EXTRA_COLS and ns.settings.rows[row.key]
+    if #cols >= maxCols then break end
+    if ns.settings.rows[row.key]
        and row.key ~= "played" and row.key ~= "net" and row.key ~= "afk" then
       table.insert(cols, row)
-      extra = extra + 1
     end
   end
   return cols
@@ -81,11 +97,12 @@ local function RefreshCharList()
     selectedKey = ns.charKey or keys[1]
   end
 
-  local sum = { played = 0, afk = 0 }
+  local sum = { played = 0, afk = 0, money = 0 }
   for i, key in ipairs(keys) do
     local c = AFKTrackerDB.chars[key]
     sum.played = sum.played + (c.total.played or 0)
     sum.afk = sum.afk + (c.total.afk or 0)
+    sum.money = sum.money + (c.money or 0)
 
     local b = ov.charButtons[i]
     if not b then
@@ -117,15 +134,17 @@ local function RefreshCharList()
   for i = #keys + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
   ov.listContent:SetHeight(math.max(1, #keys * 32))
 
-  ov.allLine:SetText(string.format("%s:  %s %s   %s %s   %s %s",
+  ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s    %s %s",
     L.ALL_CHARACTERS,
     L.ROW_PLAYED, ns.FormatTime(sum.played),
     L.ROW_AFK, ns.FormatTime(sum.afk),
-    L.ROW_NET, ns.FormatTime(math.max(0, sum.played - sum.afk))))
+    L.ROW_NET, ns.FormatTime(math.max(0, sum.played - sum.afk)),
+    L.MONEY, ns.FormatMoney(sum.money)))
 end
 
 local function RefreshDetail()
   local char = selectedKey and AFKTrackerDB.chars[selectedKey]
+  PoolReset(ov.headPool)
   PoolReset(ov.pool)
   if not char then
     ov.title:SetText("")
@@ -133,55 +152,47 @@ local function RefreshDetail()
     ov.totals:SetText("")
     ov.avg:SetText("")
     ov.deleteBtn:Hide()
+    ov.sep:Hide()
     return
   end
 
-  ov.title:SetText(string.format("%s - %s  (%s %d)", char.name or "?", char.realm or "?", L.COL_LEVEL, char.level or 0))
+  ov.title:SetText(string.format("%s  (%s %d)", ns.CharDisplayName(char), L.COL_LEVEL, char.level or 0))
   ov.sub:SetText(string.format(L.TRACKING_SINCE, ns.FormatDate(char.trackingSince)))
-  ov.totals:SetText(string.format("%s %s   %s %s   %s %s",
+  ov.totals:SetText(string.format("%s %s    %s %s    %s %s    %s %s",
     L.ROW_PLAYED, ns.FormatTime(char.total.played),
     L.ROW_AFK, ns.FormatTime(char.total.afk),
-    L.ROW_NET, ns.FormatTime(ns.GetValue(char.total, "net"))))
+    L.ROW_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
+    L.MONEY, ns.FormatMoney(char.money)))
   ov.deleteBtn:SetShown(selectedKey ~= ns.charKey)
+  ov.sep:Show()
 
-  -- Level table
   local cols = LevelColumns()
-  local pool, content = ov.pool, ov.tableContent
-  local x = 0
-  local function Cell(text, width, y, template, justify)
-    local fs = PoolGet(pool, template, justify)
-    fs:SetWidth(width)
-    fs:SetPoint("TOPLEFT", content, "TOPLEFT", x, y)
-    fs:SetText(text)
-    x = x + width
-  end
 
-  -- header
-  x = 0
-  Cell(L.LEVEL_SHORT, LVL_W, 0, "GameFontNormalSmall", "LEFT")
-  for _, col in ipairs(cols) do Cell(col.label, TIME_W, 0, "GameFontNormalSmall", "RIGHT") end
-  Cell(L.REACHED, DATE_W, 0, "GameFontNormalSmall", "RIGHT")
-
+  -- Newest level on top.
   local levels = {}
   for lvl in pairs(char.levels) do table.insert(levels, lvl) end
-  table.sort(levels)
+  table.sort(levels, function(a, b) return a > b end)
 
+  -- Level lines + sums
+  local sums = {}
+  for c = 1, #cols do sums[c] = 0 end
   local finished, sumPlayed, sumNet = 0, 0, 0
-  local y = -LINE_H - 2
+  local y = 0
   for _, lvl in ipairs(levels) do
     local rec = char.levels[lvl]
     local isCurrent = (lvl == char.level) and not rec.finish
-    local tmpl = isCurrent and "GameFontNormalSmall" or "GameFontHighlightSmall"
-    x = 0
-    Cell(tostring(lvl) .. (rec.partial and "*" or ""), LVL_W, y, tmpl, "LEFT")
-    for _, col in ipairs(cols) do
-      Cell(ns.FormatTime(ns.GetValue(rec, col.key)), TIME_W, y, tmpl, "RIGHT")
+    local values = {}
+    for c, col in ipairs(cols) do
+      local v = ns.GetValue(rec, col.key)
+      sums[c] = sums[c] + v
+      values[c] = ns.FormatValue(col, v)
     end
     local fin
     if isCurrent then fin = L.CURRENT
     elseif rec.finish and rec.finish > 0 then fin = date("%d.%m.%y", rec.finish)
     else fin = "-" end
-    Cell(fin, DATE_W, y, tmpl, "RIGHT")
+    DrawLine(ov.pool, y, tostring(lvl) .. (rec.partial and "*" or ""), values, fin,
+      isCurrent and "GameFontNormalSmall" or "GameFontHighlightSmall")
     y = y - LINE_H
 
     if rec.finish and rec.finish > 0 and not rec.partial then
@@ -191,11 +202,20 @@ local function RefreshDetail()
     end
   end
   if #levels == 0 then
-    x = 0
-    Cell(L.NO_LEVELS, 300, y, "GameFontDisableSmall", "LEFT")
-    y = y - LINE_H
+    local fs = PoolGet(ov.pool, "GameFontDisableSmall")
+    fs:SetPoint("TOPLEFT", 0, 0)
+    fs:SetText(L.NO_LEVELS)
+    y = -LINE_H
   end
-  content:SetHeight(-y + 4)
+  ov.tableContent:SetHeight(-y + 4)
+
+  -- Fixed header + sum line above the scrolling level list.
+  local headers = {}
+  for c, col in ipairs(cols) do headers[c] = col.short or col.label end
+  DrawLine(ov.headPool, 0, L.LEVEL_SHORT, headers, L.REACHED, "GameFontNormalSmall")
+  local sumTexts = {}
+  for c, col in ipairs(cols) do sumTexts[c] = ns.FormatValue(col, sums[c]) end
+  DrawLine(ov.headPool, -LINE_H - 2, L.SUM, sumTexts, "", "GameFontHighlightSmall")
 
   if finished > 0 then
     ov.avg:SetText(string.format(L.AVG_LEVEL,
@@ -225,6 +245,7 @@ local function BuildOverview(page)
   local detail = CreateFrame("Frame", nil, page)
   detail:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 12, 0)
   detail:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+  ov.tableWidth = WIN_W - 24 - LIST_W - 12 - SCROLLBAR_W
 
   ov.title = Text(detail, "GameFontNormalLarge")
   ov.title:SetPoint("TOPLEFT", 0, -2)
@@ -240,6 +261,18 @@ local function BuildOverview(page)
     if char then StaticPopup_Show("AFKTRACKER_DELETE_CHAR", char.name or selectedKey) end
   end)
 
+  -- fixed header (column names + sum line)
+  local head = CreateFrame("Frame", nil, detail)
+  head:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -14)
+  head:SetSize(ov.tableWidth, LINE_H * 2 + 2)
+  ov.headPool = NewPool(head)
+
+  ov.sep = detail:CreateTexture(nil, "ARTWORK")
+  ov.sep:SetColorTexture(1, 1, 1, 0.15)
+  ov.sep:SetHeight(1)
+  ov.sep:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -3)
+  ov.sep:SetWidth(ov.tableWidth)
+
   local hint = Text(detail, "GameFontDisableSmall")
   hint:SetPoint("BOTTOMLEFT", 0, 0)
   hint:SetPoint("BOTTOMRIGHT", 0, 0)
@@ -250,8 +283,8 @@ local function BuildOverview(page)
   ov.avg:SetPoint("BOTTOMLEFT", hint, "TOPLEFT", 0, 6)
 
   local tsf, tcontent = W.CreateScrollArea(detail)
-  tsf:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -12)
-  tsf:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -24, 50)
+  tsf:SetPoint("TOPLEFT", ov.sep, "BOTTOMLEFT", 0, -6)
+  tsf:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -SCROLLBAR_W, 50)
   ov.tableContent = tcontent
   ov.pool = NewPool(tcontent)
 end
@@ -303,7 +336,9 @@ local function BuildSettings(page)
   Check(L.SET_COMBAT_HIDE, x, y, function() return s.hideInCombat end, function(v) s.hideInCombat = v end); y = y - 26
   Check(L.SET_PERCENT, x, y, function() return s.showPercent end, function(v) s.showPercent = v end); y = y - 26
   Check(L.SET_SILENT, x, y, function() return s.silentPlayed end, function(v) s.silentPlayed = v end); y = y - 26
-  Check(L.SET_AFK_LEAD, x, y, function() return s.afkLead end, function(v) s.afkLead = v end, L.SET_AFK_LEAD_TIP); y = y - 40
+  Check(L.SET_AFK_LEAD, x, y, function() return s.afkLead end, function(v) s.afkLead = v end, L.SET_AFK_LEAD_TIP); y = y - 26
+  Check(L.SET_GOLD_IGNORE, x, y, function() return s.goldIgnoreMailTrade end,
+    function(v) s.goldIgnoreMailTrade = v end, L.SET_GOLD_IGNORE_TIP); y = y - 40
 
   local b1 = W.CreateButton(page, L.RESET_HUD, 170, 22)
   b1:SetPoint("TOPLEFT", x, y)
@@ -313,7 +348,7 @@ local function BuildSettings(page)
   b2:SetScript("OnClick", ns.ResetSession)
 
   -- Columns
-  x, y = 0, -280
+  x, y = 0, -300
   Header(L.SET_COLUMNS, x, y); y = y - 22
   for _, col in ipairs(ns.COLUMNS) do
     local key = col.key
@@ -322,13 +357,13 @@ local function BuildSettings(page)
   end
 
   -- Rows (two columns on the right)
-  local x0 = 450
+  local x0 = 480
   y = -4
   Header(L.SET_ROWS, x0, y); y = y - 22
   local half = math.ceil(#ns.ROWS / 2)
   for i, row in ipairs(ns.ROWS) do
     local key = row.key
-    local cx = (i <= half) and x0 or (x0 + 190)
+    local cx = (i <= half) and x0 or (x0 + 210)
     local cy = y - ((i - 1) % half) * 26
     Check(row.label, cx, cy, function() return s.rows[key] end, function(v) s.rows[key] = v end)
   end

@@ -18,20 +18,23 @@ ns.CATEGORIES = {
 
 -- Rows shown in the display / overview. "played", "net" and "active" are
 -- derived values, the rest map 1:1 to a category.
+-- kind = "money" rows hold copper instead of seconds.
 ns.ROWS = {
-  { key = "played",   label = L.ROW_PLAYED   },
-  { key = "net",      label = L.ROW_NET      },
-  { key = "active",   label = L.ROW_ACTIVE   },
-  { key = "afk",      label = L.ROW_AFK      },
-  { key = "flight",   label = L.ROW_FLIGHT   },
-  { key = "dungeon",  label = L.ROW_DUNGEON  },
-  { key = "raid",     label = L.ROW_RAID     },
-  { key = "pvp",      label = L.ROW_PVP      },
-  { key = "scenario", label = L.ROW_SCENARIO },
-  { key = "combat",   label = L.ROW_COMBAT   },
-  { key = "dead",     label = L.ROW_DEAD     },
-  { key = "resting",  label = L.ROW_RESTING  },
-  { key = "mounted",  label = L.ROW_MOUNTED  },
+  { key = "played",    label = L.ROW_PLAYED,     short = L.SHORT_PLAYED   },
+  { key = "net",       label = L.ROW_NET,        short = L.SHORT_NET      },
+  { key = "active",    label = L.ROW_ACTIVE,     short = L.SHORT_ACTIVE   },
+  { key = "afk",       label = L.ROW_AFK,        short = L.SHORT_AFK      },
+  { key = "flight",    label = L.ROW_FLIGHT,     short = L.SHORT_FLIGHT   },
+  { key = "dungeon",   label = L.ROW_DUNGEON,    short = L.SHORT_DUNGEON  },
+  { key = "raid",      label = L.ROW_RAID,       short = L.SHORT_RAID     },
+  { key = "pvp",       label = L.ROW_PVP,        short = L.SHORT_PVP      },
+  { key = "scenario",  label = L.ROW_SCENARIO,   short = L.SHORT_SCENARIO },
+  { key = "combat",    label = L.ROW_COMBAT,     short = L.SHORT_COMBAT   },
+  { key = "dead",      label = L.ROW_DEAD,       short = L.SHORT_DEAD     },
+  { key = "resting",   label = L.ROW_RESTING,    short = L.SHORT_RESTING  },
+  { key = "mounted",   label = L.ROW_MOUNTED,    short = L.SHORT_MOUNTED  },
+  { key = "gold",      label = L.ROW_GOLD,       short = L.SHORT_GOLD,       kind = "money" },
+  { key = "goldSpent", label = L.ROW_GOLD_SPENT, short = L.SHORT_GOLD_SPENT, kind = "money" },
 }
 ns.ROW_BY_KEY = {}
 for _, r in ipairs(ns.ROWS) do ns.ROW_BY_KEY[r.key] = r end
@@ -49,11 +52,13 @@ local DEFAULTS = {
   showPercent = false,
   silentPlayed = true,
   afkLead     = false,
+  goldIgnoreMailTrade = true,
   hudScale    = 1,
   rows = {
     played = true, net = true, active = false, afk = true, flight = true,
     dungeon = true, raid = false, pvp = false, scenario = false,
     combat = false, dead = false, resting = false, mounted = false,
+    gold = true, goldSpent = false,
   },
   columns = { level = true, total = true, session = false },
 }
@@ -106,6 +111,35 @@ function ns.FormatTime(sec)
   end
 end
 
+function ns.FormatMoney(copper)
+  copper = math.floor(tonumber(copper) or 0)
+  local g = math.floor(copper / 10000)
+  local s = math.floor((copper % 10000) / 100)
+  local c = copper % 100
+  if g > 0 then
+    local gs = BreakUpLargeNumbers and BreakUpLargeNumbers(g) or tostring(g)
+    return string.format("%sg %02ds", gs, s)
+  elseif s > 0 then
+    return string.format("%ds %02dc", s, c)
+  end
+  return string.format("%dc", c)
+end
+
+-- Formats a row value as time or money depending on the row kind.
+function ns.FormatValue(row, v)
+  if row.kind == "money" then return ns.FormatMoney(v) end
+  return ns.FormatTime(v)
+end
+
+-- "Name" or "Name - Realm" (some clients return an empty realm name).
+function ns.CharDisplayName(char)
+  local realm = char.realm
+  if realm and realm ~= "" and realm ~= "?" then
+    return (char.name or "?") .. " - " .. realm
+  end
+  return char.name or "?"
+end
+
 function ns.FormatDate(ts)
   if not ts or ts == 0 then return "-" end
   return date("%d.%m.%Y %H:%M", ts)
@@ -133,10 +167,92 @@ end
 -- Character data
 --------------------------------------------------------------------------------
 
+local function GetRealm()
+  local realm = GetRealmName and GetRealmName() or ""
+  if (not realm or realm == "") and GetNormalizedRealmName then
+    realm = GetNormalizedRealmName() or ""
+  end
+  return realm or ""
+end
+
+local function Trim(s)
+  return type(s) == "string" and s:match("^%s*(.-)%s*$") or nil
+end
+
+-- All places that might hold the character name. WoW Forever characters have
+-- first and last name ("Katy Praylie"), but the classic APIs may return only
+-- the first name, so several sources are checked. Used by /afkt name, too.
+function ns.NameSources()
+  local first, second = UnitName("player")
+  local sources = {
+    { "UnitName", first },
+    { "UnitName #2", second },
+  }
+  if UnitFullName then
+    local a, b = UnitFullName("player")
+    table.insert(sources, { "UnitFullName", a })
+    table.insert(sources, { "UnitFullName #2", b })
+  end
+  if GetUnitName then
+    table.insert(sources, { "GetUnitName", GetUnitName("player", true) })
+  end
+  local fs = _G.PlayerName
+  if fs and fs.GetText then
+    table.insert(sources, { "PlayerName", fs:GetText() })
+  end
+  return sources
+end
+
+-- Returns the full "First Last" name when any source provides it, otherwise
+-- the plain name.
+function ns.GetFullPlayerName()
+  local first, second = UnitName("player")
+  first = Trim(first) or "?"
+  if first:find(" ") then return first end
+
+  local realm = GetRealm()
+  for _, src in ipairs(ns.NameSources()) do
+    local v = Trim(src[2])
+    -- Ignore "Name-Realm" style values and strip UI prefixes like "<Away>".
+    if v then v = Trim(v:gsub("^<[^>]*>", "")) end
+    if v and v:find(" ") and v:sub(1, #first + 1) == first .. " " then
+      return v
+    end
+  end
+  -- Some clients return the last name as second value of UnitName.
+  second = Trim(second)
+  if second and second ~= "" and second ~= realm and not second:find(" ") then
+    return first .. " " .. second
+  end
+  return first
+end
+
 local function CharKey()
-  local name = UnitName("player")
-  local realm = GetRealmName and GetRealmName() or "?"
-  return (name or "?") .. "-" .. (realm or "?"), name, realm
+  local realm = GetRealm()
+  local name = ns.GetFullPlayerName()
+  return name .. "-" .. realm, name, realm
+end
+
+-- Moves a character entry to a new key (e.g. once the full name is known).
+local function MoveChar(oldKey, newKey, newName)
+  local db = AFKTrackerDB
+  local char = db.chars[oldKey]
+  if not char or oldKey == newKey or db.chars[newKey] then return false end
+  db.chars[newKey] = char
+  db.chars[oldKey] = nil
+  char.name = newName
+  return true
+end
+
+-- Re-checks the name later: the player frame may not show the full name yet
+-- at login time.
+function ns.RefreshCharacterName()
+  if not ns.char then return end
+  local key, name = CharKey()
+  if key ~= ns.charKey and MoveChar(ns.charKey, key, name) then
+    ns.charKey = key
+    if ns.RefreshMainWindow then ns.RefreshMainWindow() end
+  end
 end
 
 local function GetLevelRecord(char, level)
@@ -153,6 +269,11 @@ end
 local function InitCharacter()
   local key, name, realm = CharKey()
   local db = AFKTrackerDB
+  -- Migrate data saved under the first name only.
+  local firstName = UnitName("player")
+  if not db.chars[key] and firstName and firstName ~= name then
+    MoveChar(firstName .. "-" .. realm, key, name)
+  end
   local char = db.chars[key]
   if not char then
     char = {
@@ -182,6 +303,7 @@ local function InitCharacter()
   char.level = level
   GetLevelRecord(char, level)
   char.lastSeen = time()
+  char.money = GetMoney and GetMoney() or char.money
 
   ns.char = char
   ns.charKey = key
@@ -286,6 +408,43 @@ local function Tick()
 end
 
 --------------------------------------------------------------------------------
+-- Gold
+--------------------------------------------------------------------------------
+
+local lastMoney
+local mailOrTradeOpen = false
+local ignoreMoneyUntil = 0
+
+local function OnMoneyChanged()
+  local char = ns.char
+  if not char or not GetMoney then return end
+  local money = GetMoney()
+  char.money = money
+  if not lastMoney then lastMoney = money return end
+  local delta = money - lastMoney
+  lastMoney = money
+  if delta == 0 then return end
+
+  if ns.settings.goldIgnoreMailTrade
+     and (mailOrTradeOpen or GetTime() < ignoreMoneyUntil) then
+    return
+  end
+
+  local key = delta > 0 and "gold" or "goldSpent"
+  local amount = math.abs(delta)
+  AddTo(char.total, key, amount)
+  AddTo(ns.CurrentLevelRecord(), key, amount)
+  AddTo(ns.session, key, amount)
+  if ns.UpdateDisplay then ns.UpdateDisplay() end
+end
+
+local function SetMailOrTrade(open)
+  mailOrTradeOpen = open
+  -- Money from a trade/mail can arrive a moment after the window closes.
+  if not open then ignoreMoneyUntil = GetTime() + 2 end
+end
+
+--------------------------------------------------------------------------------
 -- /played synchronisation
 --------------------------------------------------------------------------------
 
@@ -375,6 +534,11 @@ AFKT:RegisterEvent("TIME_PLAYED_MSG")
 AFKT:RegisterEvent("PLAYER_REGEN_DISABLED")
 AFKT:RegisterEvent("PLAYER_REGEN_ENABLED")
 AFKT:RegisterEvent("PLAYER_LOGOUT")
+AFKT:RegisterEvent("PLAYER_MONEY")
+AFKT:RegisterEvent("MAIL_SHOW")
+AFKT:RegisterEvent("MAIL_CLOSED")
+AFKT:RegisterEvent("TRADE_SHOW")
+AFKT:RegisterEvent("TRADE_CLOSED")
 
 AFKT:SetScript("OnEvent", function(_, event, ...)
   if event == "ADDON_LOADED" then
@@ -390,10 +554,13 @@ AFKT:SetScript("OnEvent", function(_, event, ...)
     ns.ResetSession()
     sessionStartGT = GetTime()
     lastTick = GetTime()
+    lastMoney = GetMoney and GetMoney() or nil
     C_Timer.NewTicker(TICK, Tick)
     if ns.CreateDisplay then ns.CreateDisplay() end
     if ns.RegisterSettingsPanel then ns.RegisterSettingsPanel() end
     C_Timer.After(2, function() ns.RequestPlayed(true) end)
+    C_Timer.After(3, ns.RefreshCharacterName)
+    C_Timer.After(15, ns.RefreshCharacterName)
     ns.Print(L.LOADED)
 
   elseif event == "TIME_PLAYED_MSG" then
@@ -404,6 +571,15 @@ AFKT:SetScript("OnEvent", function(_, event, ...)
 
   elseif event == "PLAYER_REGEN_DISABLED" or event == "PLAYER_REGEN_ENABLED" then
     if ns.UpdateDisplayVisibility then ns.UpdateDisplayVisibility() end
+
+  elseif event == "PLAYER_MONEY" then
+    OnMoneyChanged()
+
+  elseif event == "MAIL_SHOW" or event == "TRADE_SHOW" then
+    SetMailOrTrade(true)
+
+  elseif event == "MAIL_CLOSED" or event == "TRADE_CLOSED" then
+    SetMailOrTrade(false)
 
   elseif event == "PLAYER_LOGOUT" then
     if ns.char then ns.char.lastSeen = time() end
@@ -422,8 +598,8 @@ function ns.PrintSummary()
   for _, row in ipairs(ns.ROWS) do
     if ns.settings.rows[row.key] then
       print(string.format(L.SUMMARY_LINE, row.label,
-        ns.FormatTime(ns.GetValue(rec, row.key)),
-        ns.FormatTime(ns.GetValue(char.total, row.key))))
+        ns.FormatValue(row, ns.GetValue(rec, row.key)),
+        ns.FormatValue(row, ns.GetValue(char.total, row.key))))
     end
   end
 end
@@ -458,6 +634,12 @@ SlashCmdList.AFKTRACKER = function(msg)
     if v and v >= 0.5 and v <= 2 then
       s.hudScale = v
       ns.UpdateDisplayLayout()
+    end
+  elseif cmd == "name" then
+    -- Debug: show every name source, helps to support new clients.
+    ns.Print("-> " .. ns.GetFullPlayerName() .. "  (key: " .. tostring(ns.charKey) .. ")")
+    for _, src in ipairs(ns.NameSources()) do
+      print(string.format("  %s = %s", src[1], tostring(src[2])))
     end
   elseif cmd == "reset" and rest == "session" then
     ns.ResetSession()

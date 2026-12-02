@@ -25,6 +25,30 @@ L.ROW_COMBAT        = "Combat"
 L.ROW_DEAD          = "Dead/Ghost"
 L.ROW_RESTING       = "Resting (inn/city)"
 L.ROW_MOUNTED       = "Mounted"
+L.ROW_GOLD          = "Gold earned"
+L.ROW_GOLD_SPENT    = "Gold spent"
+
+-- Short column headers for the level table
+L.SHORT_PLAYED      = "Played"
+L.SHORT_NET         = "Net"
+L.SHORT_ACTIVE      = "Active"
+L.SHORT_AFK         = "AFK"
+L.SHORT_FLIGHT      = "Flight"
+L.SHORT_DUNGEON     = "Dungeon"
+L.SHORT_RAID        = "Raid"
+L.SHORT_PVP         = "PvP"
+L.SHORT_SCENARIO    = "Scenario"
+L.SHORT_COMBAT      = "Combat"
+L.SHORT_DEAD        = "Dead"
+L.SHORT_RESTING     = "Resting"
+L.SHORT_MOUNTED     = "Mounted"
+L.SHORT_GOLD        = "Gold +"
+L.SHORT_GOLD_SPENT  = "Gold -"
+
+L.SUM               = "Sum"
+L.MONEY             = "Gold"
+L.SET_GOLD_IGNORE   = "Ignore gold from mail and trade"
+L.SET_GOLD_IGNORE_TIP = "Money taken from the mailbox (e.g. sent from alts or auction sales) or received in a trade is not counted as earned/spent."
 
 L.TAB_OVERVIEW      = "Characters"
 L.TAB_SETTINGS      = "Settings"
@@ -64,6 +88,7 @@ L.HELP = {
   "|cffffd100/afkt scale <0.5-2>|r – display scale",
   "|cffffd100/afkt reset session|r – reset session values",
   "|cffffd100/afkt reset hud|r – reset display position",
+  "|cffffd100/afkt name|r – show detected character name (debug)",
 }
 L.SUMMARY_HEAD      = "Summary for %s (level %d):"
 L.SUMMARY_LINE      = "  %s: level %s | total %s"
@@ -89,6 +114,29 @@ if GetLocale() == "deDE" then
   L.ROW_DEAD          = "Tot/Geist"
   L.ROW_RESTING       = "Erholung (Gasthaus/Stadt)"
   L.ROW_MOUNTED       = "Reittier"
+  L.ROW_GOLD          = "Gold eingenommen"
+  L.ROW_GOLD_SPENT    = "Gold ausgegeben"
+
+  L.SHORT_PLAYED      = "Gespielt"
+  L.SHORT_NET         = "Netto"
+  L.SHORT_ACTIVE      = "Aktiv"
+  L.SHORT_AFK         = "AFK"
+  L.SHORT_FLIGHT      = "Flug"
+  L.SHORT_DUNGEON     = "Dungeon"
+  L.SHORT_RAID        = "Raid"
+  L.SHORT_PVP         = "PvP"
+  L.SHORT_SCENARIO    = "Szenario"
+  L.SHORT_COMBAT      = "Kampf"
+  L.SHORT_DEAD        = "Tot"
+  L.SHORT_RESTING     = "Erholung"
+  L.SHORT_MOUNTED     = "Reittier"
+  L.SHORT_GOLD        = "Gold +"
+  L.SHORT_GOLD_SPENT  = "Gold -"
+
+  L.SUM               = "Summe"
+  L.MONEY             = "Gold"
+  L.SET_GOLD_IGNORE   = "Gold aus Post und Handel ignorieren"
+  L.SET_GOLD_IGNORE_TIP = "Gold aus dem Briefkasten (z. B. von Twinks oder Auktionsverkäufen) oder aus einem Handel zählt nicht als eingenommen/ausgegeben."
 
   L.TAB_OVERVIEW      = "Charaktere"
   L.TAB_SETTINGS      = "Einstellungen"
@@ -128,6 +176,7 @@ if GetLocale() == "deDE" then
     "|cffffd100/afkt scale <0.5-2>|r – Skalierung der Anzeige",
     "|cffffd100/afkt reset session|r – Sitzungswerte zurücksetzen",
     "|cffffd100/afkt reset hud|r – Anzeigeposition zurücksetzen",
+    "|cffffd100/afkt name|r – erkannten Charakternamen anzeigen (Debug)",
   }
   L.SUMMARY_HEAD      = "Zusammenfassung für %s (Level %d):"
   L.SUMMARY_LINE      = "  %s: Level %s | Gesamt %s"

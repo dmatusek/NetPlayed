@@ -132,8 +132,8 @@ function ns.UpdateDisplay()
     local played = ns.GetValue(bucket, "played")
     for r, row in ipairs(layout.rows) do
       local v = ns.GetValue(bucket, row.key)
-      local text = ns.FormatTime(v)
-      if showPct and row.key ~= "played" then
+      local text = ns.FormatValue(row, v)
+      if showPct and row.key ~= "played" and row.kind ~= "money" then
         local pct = played > 0 and (v / played * 100) or 0
         text = string.format("%s |cff999999%2.0f%%|r", text, pct)
       end

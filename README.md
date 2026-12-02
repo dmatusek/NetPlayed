@@ -33,6 +33,12 @@ Dungeon zählt also für beide.
 | Tot/Geist | tot oder als Geist unterwegs | `UnitIsDeadOrGhost` |
 | Erholung | Gasthaus / Hauptstadt | `IsResting` |
 | Reittier | aufgesessen (ohne Flug) | `IsMounted` |
+| Gold eingenommen | Summe aller Goldzuwächse | `PLAYER_MONEY` |
+| Gold ausgegeben | Summe aller Goldabgänge | `PLAYER_MONEY` |
+
+Gold aus Briefkasten und Handel wird standardmäßig ignoriert (einstellbar),
+damit Gold von Twinks die Werte nicht verfälscht. Das aktuelle Gold jedes
+Charakters wird ebenfalls gespeichert.
 
 Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
 **Gesamt** (Charakter) und **Sitzung** (seit dem Login).
@@ -54,9 +60,11 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
   öffnet das Übersichtsfenster.
 - **Übersichtsfenster** (`/afkt`):
   - **Charaktere**: links alle Charaktere mit Gesamtzeit und AFK, oben die Summe
-    über alle Charaktere. Rechts eine Tabelle pro Level mit Gespielt, Netto,
-    AFK, bis zu 4 weiteren eingeblendeten Kategorien und dem Abschlussdatum.
-    Darunter der Durchschnitt pro abgeschlossenem Level.
+    über alle Charaktere (inkl. Gold). Rechts eine Tabelle pro Level, das
+    aktuelle Level oben, mit Gespielt, Netto, AFK, weiteren eingeblendeten
+    Kategorien und dem Abschlussdatum. Spaltenköpfe und eine Summenzeile
+    bleiben beim Scrollen stehen. Darunter der Durchschnitt pro
+    abgeschlossenem Level.
   - **Einstellungen**: welche Zeilen und Spalten angezeigt werden, Prozentwerte,
     Anzeige fixieren oder im Kampf ausblenden usw.
 - Auch erreichbar über das Addon-Menü an der Minimap und über
@@ -73,7 +81,17 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
 /afkt scale 1.2       Skalierung der Anzeige (0.5–2)
 /afkt reset session   Sitzungswerte zurücksetzen
 /afkt reset hud       Anzeigeposition zurücksetzen
+/afkt name            erkannten Charakternamen und alle Namensquellen anzeigen
 ```
+
+### Charakternamen (Vor- und Nachname)
+
+In WoW Forever haben Charaktere Vor- und Nachnamen. Die klassische API liefert
+teils nur den Vornamen. Deshalb prüft das Addon mehrere Quellen
+(`UnitName`, `UnitFullName`, `GetUnitName`, Namensfeld im Spielerfenster) und
+nimmt den ersten Wert der Form „Vorname Nachname“. Wird der volle Name erst
+später erkannt, werden die bisher unter dem Vornamen gespeicherten Daten
+automatisch übernommen. `/afkt name` zeigt, welche Quelle was liefert.
 
 ## Daten
 
