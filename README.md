@@ -1,3 +1,7 @@
+<p align="center">
+  <img src="media/icon-400-transparent.png" alt="NetPlayed icon" width="128">
+</p>
+
 # NetPlayed – AFK & Played Time per Level
 
 World of Warcraft addon for **WoW Forever** (Midnight API, interface `16001`).
