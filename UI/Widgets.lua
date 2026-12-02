@@ -141,3 +141,68 @@ function W.MakeMovable(f, onStop)
     if onStop then onStop(self) end
   end)
 end
+
+-- Horizontal slider built from plain textures (no template dependency).
+-- opts: min, max, step, get, set, format(v), onRelease(v)
+function W.CreateSlider(parent, label, opts)
+  local holder = CreateFrame("Frame", nil, parent)
+  holder:SetSize(300, 40)
+
+  local title = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlight")
+  title:SetPoint("TOPLEFT", 0, 0)
+  title:SetText(label)
+
+  local s = TryCreate("Slider", nil, holder, "BackdropTemplate")
+  s:SetOrientation("HORIZONTAL")
+  s:SetSize(200, 17)
+  s:SetPoint("TOPLEFT", title, "BOTTOMLEFT", 0, -6)
+  s:SetMinMaxValues(opts.min, opts.max)
+  s:SetValueStep(opts.step)
+  if s.SetObeyStepOnDrag then s:SetObeyStepOnDrag(true) end
+  s:SetThumbTexture("Interface\\Buttons\\UI-SliderBar-Button-Horizontal")
+  if not s.SetBackdrop and BackdropTemplateMixin then Mixin(s, BackdropTemplateMixin) end
+  if s.SetBackdrop then
+    s:SetBackdrop({
+      bgFile = "Interface\\Buttons\\UI-SliderBar-Background",
+      edgeFile = "Interface\\Buttons\\UI-SliderBar-Border",
+      tile = true, tileSize = 8, edgeSize = 8,
+      insets = { left = 3, right = 3, top = 6, bottom = 6 },
+    })
+  end
+
+  local valueText = holder:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+  valueText:SetPoint("LEFT", s, "RIGHT", 8, 0)
+
+  local function Snap(v)
+    return math.floor(v / opts.step + 0.5) * opts.step
+  end
+  local function ShowValue(v)
+    valueText:SetText(opts.format and opts.format(v) or tostring(v))
+  end
+  local function Release()
+    if opts.onRelease then opts.onRelease(Snap(s:GetValue())) end
+  end
+
+  s:SetScript("OnValueChanged", function(self, v)
+    v = Snap(v)
+    ShowValue(v)
+    if not self.updating then opts.set(v) end
+  end)
+  s:SetScript("OnMouseUp", Release)
+  s:EnableMouseWheel(true)
+  s:SetScript("OnMouseWheel", function(self, delta)
+    local lo, hi = self:GetMinMaxValues()
+    self:SetValue(math.min(hi, math.max(lo, Snap(self:GetValue()) + delta * opts.step)))
+    Release()
+  end)
+
+  holder.slider = s
+  holder.Refresh = function()
+    s.updating = true
+    s:SetValue(opts.get())
+    s.updating = false
+    ShowValue(Snap(opts.get()))
+  end
+  holder.Refresh()
+  return holder
+end

@@ -70,9 +70,14 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
     bleiben beim Scrollen stehen. Darunter der Durchschnitt pro
     abgeschlossenem Level.
   - **Einstellungen**: welche Zeilen und Spalten angezeigt werden, Prozentwerte,
-    Anzeige fixieren oder im Kampf ausblenden usw.
-- Auch erreichbar über das Addon-Menü an der Minimap und über
-  Esc → Optionen → AddOns.
+    Anzeige fixieren oder im Kampf ausblenden, Minimap-Button usw. Dazu je ein
+    Regler für die Skalierung von Anzeige und Fenster. 100 % entspricht der
+    aktuellen UI-Skalierung des Spiels, die Regler passen sich also an, wenn
+    du die UI-Skalierung änderst.
+- **Minimap-Button** mit dem Addon-Icon: Linksklick öffnet das Fenster,
+  Rechtsklick die Einstellungen, Ziehen verschiebt den Button am Minimap-Rand.
+- Auch erreichbar über das Addon-Menü an der Minimap (falls vom Client
+  unterstützt) und über Esc → Optionen → AddOns.
 
 ### Befehle
 
@@ -82,7 +87,7 @@ Jede Kategorie gibt es in drei Bereichen: **Level** (aktuelles Level),
 /np lock            Anzeige fixieren/lösen
 /np config          Einstellungen öffnen
 /np played          Zusammenfassung in den Chat
-/np scale 1.2       Skalierung der Anzeige (0.5–2)
+/np scale 1.2       Skalierung der Anzeige (0.5–2, 1 = UI-Skalierung)
 /np reset session   Sitzungswerte zurücksetzen
 /np reset hud       Anzeigeposition zurücksetzen
 /np name            erkannten Charakternamen und alle Namensquellen anzeigen
@@ -111,6 +116,7 @@ Locales.lua        Texte (Deutsch / Englisch)
 Core.lua           Datenmodell, Zeiterfassung, /played-Abgleich, Slash-Befehle
 UI/Widgets.lua     Kleine UI-Helfer (mit Fallbacks, falls Templates fehlen)
 UI/Display.lua     Die kompakte Anzeige
+UI/Minimap.lua     Minimap-Button
 UI/MainWindow.lua  Übersichtsfenster und Einstellungen
 ```
 
@@ -119,7 +125,9 @@ UI/MainWindow.lua  Übersichtsfenster und Einstellungen
 `media/icon.svg` ist die Vorlage, `media/icon-transparent.svg` die Variante
 ohne Hintergrund. Für CurseForge gibt es `media/icon-400-transparent.png`
 (empfohlen) und `media/icon-400.png` (mit dunklem Hintergrund).
-`media/icon.tga` ist das Ingame-Icon (64×64, in der TOC eingebunden).
+`media/icon.tga` ist das Ingame-Icon für die Addon-Liste (64×64, in der TOC
+eingebunden), `media/icon-transparent.tga` wird im Fenstertitel, in den
+Einstellungen, im Minimap-Button und in Chatmeldungen verwendet.
 Neu erzeugen mit:
 
 ```

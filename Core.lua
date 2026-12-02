@@ -4,6 +4,13 @@ local L = ns.L
 local NP = CreateFrame("Frame")
 ns.NP = NP
 
+ns.ICON = "Interface\\AddOns\\NetPlayed\\media\\icon"
+ns.ICON_TRANSPARENT = "Interface\\AddOns\\NetPlayed\\media\\icon-transparent"
+do
+  local getMeta = (C_AddOns and C_AddOns.GetAddOnMetadata) or GetAddOnMetadata
+  ns.VERSION = getMeta and getMeta(ADDON_NAME, "Version") or ""
+end
+
 --------------------------------------------------------------------------------
 -- Row / category definitions
 --------------------------------------------------------------------------------
@@ -53,7 +60,9 @@ local DEFAULTS = {
   silentPlayed = true,
   afkLead     = false,
   goldIgnoreMailTrade = true,
-  hudScale    = 1,
+  hudScale    = 1,    -- relative to the UI scale (1 = same as the rest of the UI)
+  windowScale = 1,
+  minimap     = { show = true, angle = 200 },
   rows = {
     played = true, net = true, active = false, afk = true, flight = true,
     dungeon = true, raid = false, pvp = false, scenario = false,
@@ -92,7 +101,8 @@ local function Safe(fn, ...)
 end
 
 function ns.Print(msg)
-  DEFAULT_CHAT_FRAME:AddMessage("|cff33ff99" .. L.ADDON_NAME .. "|r: " .. tostring(msg))
+  DEFAULT_CHAT_FRAME:AddMessage("|T" .. ns.ICON_TRANSPARENT .. ":0|t |cff33ff99"
+    .. L.ADDON_NAME .. "|r: " .. tostring(msg))
 end
 
 function ns.FormatTime(sec)
@@ -557,6 +567,7 @@ NP:SetScript("OnEvent", function(_, event, ...)
     lastMoney = GetMoney and GetMoney() or nil
     C_Timer.NewTicker(TICK, Tick)
     if ns.CreateDisplay then ns.CreateDisplay() end
+    if ns.CreateMinimapButton then ns.CreateMinimapButton() end
     if ns.RegisterSettingsPanel then ns.RegisterSettingsPanel() end
     C_Timer.After(2, function() ns.RequestPlayed(true) end)
     C_Timer.After(3, ns.RefreshCharacterName)
@@ -673,6 +684,9 @@ function NetPlayed_OnAddonCompartmentEnter(_, menuButton)
     GameTooltip:AddDoubleLine(L.ROW_NET .. " (" .. L.COL_LEVEL .. ")",
       ns.FormatTime(ns.GetValue(rec, "net")), 1, 1, 1, 1, 1, 1)
   end
+  GameTooltip:AddLine(" ")
+  GameTooltip:AddLine(L.TIP_LEFT, 0.7, 0.7, 0.7)
+  GameTooltip:AddLine(L.TIP_RIGHT, 0.7, 0.7, 0.7)
   GameTooltip:Show()
 end
 

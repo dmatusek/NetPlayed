@@ -312,6 +312,11 @@ local checkboxes = {}
 local function SettingChanged()
   ns.UpdateDisplayLayout()
   ns.UpdateDisplayVisibility()
+  if ns.UpdateMinimapButton then ns.UpdateMinimapButton() end
+end
+
+local function FormatPercent(v)
+  return string.format("%d %%", math.floor(v * 100 + 0.5))
 end
 
 local function BuildSettings(page)
@@ -338,7 +343,9 @@ local function BuildSettings(page)
   Check(L.SET_SILENT, x, y, function() return s.silentPlayed end, function(v) s.silentPlayed = v end); y = y - 26
   Check(L.SET_AFK_LEAD, x, y, function() return s.afkLead end, function(v) s.afkLead = v end, L.SET_AFK_LEAD_TIP); y = y - 26
   Check(L.SET_GOLD_IGNORE, x, y, function() return s.goldIgnoreMailTrade end,
-    function(v) s.goldIgnoreMailTrade = v end, L.SET_GOLD_IGNORE_TIP); y = y - 40
+    function(v) s.goldIgnoreMailTrade = v end, L.SET_GOLD_IGNORE_TIP); y = y - 26
+  Check(L.SET_MINIMAP, x, y, function() return s.minimap.show end,
+    function(v) s.minimap.show = v end); y = y - 40
 
   local b1 = W.CreateButton(page, L.RESET_HUD, 170, 22)
   b1:SetPoint("TOPLEFT", x, y)
@@ -367,6 +374,42 @@ local function BuildSettings(page)
     local cy = y - ((i - 1) % half) * 26
     Check(row.label, cx, cy, function() return s.rows[key] end, function(v) s.rows[key] = v end)
   end
+
+  -- Scale sliders (relative to the UI scale, so 100 % matches the rest of the UI)
+  y = y - half * 26 - 20
+  Header(L.SET_SCALE, x0, y); y = y - 22
+  local hud = W.CreateSlider(page, L.SET_HUD_SCALE, {
+    min = 0.5, max = 2, step = 0.05, format = FormatPercent,
+    get = function() return s.hudScale or 1 end,
+    set = function(v) s.hudScale = v; ns.UpdateDisplayLayout() end,
+  })
+  hud:SetPoint("TOPLEFT", x0, y)
+  table.insert(checkboxes, hud)
+  y = y - 46
+  local wnd = W.CreateSlider(page, L.SET_WINDOW_SCALE, {
+    min = 0.5, max = 1.5, step = 0.05, format = FormatPercent,
+    get = function() return s.windowScale or 1 end,
+    set = function(v) s.windowScale = v end,
+    -- Applied on release: rescaling the window while dragging its own
+    -- slider would move the slider under the cursor.
+    onRelease = function(v) s.windowScale = v; win:SetScale(v) end,
+  })
+  wnd:SetPoint("TOPLEFT", x0, y)
+  table.insert(checkboxes, wnd)
+  y = y - 44
+  local hint = Text(page, "GameFontDisableSmall")
+  hint:SetPoint("TOPLEFT", x0, y)
+  hint:SetText(L.SET_SCALE_HINT)
+
+  -- Subtle icon + version in the bottom right corner
+  local icon = page:CreateTexture(nil, "ARTWORK")
+  icon:SetTexture(ns.ICON_TRANSPARENT)
+  icon:SetSize(40, 40)
+  icon:SetAlpha(0.5)
+  icon:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -4, 4)
+  local ver = Text(page, "GameFontDisableSmall", "RIGHT")
+  ver:SetPoint("RIGHT", icon, "LEFT", -6, 0)
+  ver:SetText(L.ADDON_NAME .. " " .. (ns.VERSION or ""))
 end
 
 --------------------------------------------------------------------------------
@@ -395,8 +438,14 @@ local function CreateMainWindow()
   table.insert(UISpecialFrames, "NetPlayedMainWindow") -- close with ESC
   W.CreateCloseButton(win)
 
+  win:SetScale(ns.settings.windowScale or 1)
+
+  local logo = win:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture(ns.ICON_TRANSPARENT)
+  logo:SetSize(20, 20)
+  logo:SetPoint("TOPLEFT", 10, -6)
   local title = Text(win, "GameFontNormal")
-  title:SetPoint("TOPLEFT", 12, -10)
+  title:SetPoint("LEFT", logo, "RIGHT", 4, 0)
   title:SetText(L.ADDON_NAME)
 
   local tabDefs = { { "overview", L.TAB_OVERVIEW }, { "settings", L.TAB_SETTINGS } }
@@ -456,11 +505,15 @@ end
 function ns.RegisterSettingsPanel()
   local panel = CreateFrame("Frame")
   panel.name = L.ADDON_NAME
+  local logo = panel:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture(ns.ICON_TRANSPARENT)
+  logo:SetSize(32, 32)
+  logo:SetPoint("TOPLEFT", 12, -10)
   local t = Text(panel, "GameFontNormalLarge")
-  t:SetPoint("TOPLEFT", 16, -16)
+  t:SetPoint("LEFT", logo, "RIGHT", 6, 0)
   t:SetText(L.ADDON_NAME)
   local b = W.CreateButton(panel, L.OPEN_WINDOW, 180, 24)
-  b:SetPoint("TOPLEFT", t, "BOTTOMLEFT", 0, -12)
+  b:SetPoint("TOPLEFT", logo, "BOTTOMLEFT", 4, -12)
   b:SetScript("OnClick", function()
     if SettingsPanel and SettingsPanel:IsShown() and HideUIPanel then HideUIPanel(SettingsPanel) end
     ns.ShowMainWindow("settings")
