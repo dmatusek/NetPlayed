@@ -68,6 +68,12 @@ Gold from the mailbox and from trades is ignored by default (configurable), so
 money sent between alts does not distort the numbers. The current gold of each
 character is stored as well.
 
+### Rested XP
+
+Hovering the XP bar adds a line with your rested XP as a percentage of the
+current level, e.g. "Rested: 85% of a level" (the game caps it at 150 %).
+Source: `GetXPExhaustion` / `UnitXPMax`. Hidden at max level.
+
 ### Accuracy
 
 - **Played** is synced silently with the server at login and after every level
@@ -149,6 +155,7 @@ Core.lua           data model, time tracking, /played sync, slash commands
 UI/Widgets.lua     small UI helpers (with fallbacks if templates are missing)
 UI/Display.lua     the compact display
 UI/Minimap.lua     minimap button
+UI/XPTooltip.lua   rested XP line in the XP bar tooltip
 UI/MainWindow.lua  overview window and settings
 media/             icons (SVG sources, CurseForge PNGs, in-game TGAs), screenshots
 tools/             build and icon scripts

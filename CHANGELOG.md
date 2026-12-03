@@ -9,6 +9,10 @@ section into the new version.
 
 ## [Unreleased]
 
+### Added
+- The XP bar tooltip shows how rested you are, as a percentage of a level
+  (up to 150 %).
+
 ## [0.3.1] - 2026-12-02
 
 ### Added

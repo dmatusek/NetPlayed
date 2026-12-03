@@ -14,4 +14,5 @@ Core.lua
 UI\Widgets.lua
 UI\Display.lua
 UI\Minimap.lua
+UI\XPTooltip.lua
 UI\MainWindow.lua
