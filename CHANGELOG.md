@@ -10,16 +10,19 @@ section into the new version.
 ## [Unreleased]
 
 ### Added
-- The XP bar tooltip shows how rested you are, as a percentage of a level
-  (up to 150 %).
-- Rested XP forecast for your other characters: the overview shows how rested
-  each character is by now (estimated, marked with "~") and when it will be
-  full. NetPlayed remembers whether a character logged out in an inn or city
-  and learns each character's real rate at the next login.
-- Per-character setting for the legacy talent "Well Rested" (0-5 points),
-  used for the forecast until the real rate has been measured.
-- Characters in the overview list can be reordered by drag & drop. Without
-  a custom order they stay sorted by played time.
+- **Rested XP in the XP bar tooltip**: hover the XP bar to see how rested you
+  are, as a percentage of a level.
+- **Rested forecast for your alts**: the overview shows how rested each
+  logged-out character is by now (marked with "~" as an estimate) and when it
+  will be full, so you see at a glance which character is worth logging in.
+  NetPlayed remembers whether a character logged out in an inn or city and
+  checks its estimate against the real value at every login.
+- **"Well Rested" legacy talent**: set the talent points (0-5) per character in
+  the overview; the forecast includes the faster gain and the higher cap.
+- **Character order**: drag characters in the overview list to sort them the
+  way you like. Without a custom order they stay sorted by played time.
+- `/np rested` shows the stored rested data per character (for
+  troubleshooting).
 
 ## [0.3.1] - 2026-12-02
 
