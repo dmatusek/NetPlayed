@@ -153,7 +153,6 @@ local function RefreshDetail()
     ov.title:SetText("")
     ov.sub:SetText("")
     ov.totals:SetText("")
-    ov.rest:SetText("")
     ov.restBox:Hide()
     ov.avg:SetText("")
     ov.deleteBtn:Hide()
@@ -174,9 +173,11 @@ local function RefreshDetail()
     if not live then val = "~" .. val end
     local full = toFull <= 0 and L.RESTED_FULL
       or string.format(L.RESTED_FULL_IN, ns.FormatHours(toFull))
-    ov.rest:SetText(string.format("%s: %s    |cff999999%s|r", L.RESTED_LABEL, val, full))
+    ov.rest:SetText(val)
+    ov.restFull:SetText(full)
   else
-    ov.rest:SetText(string.format("%s: |cff999999-|r", L.RESTED_LABEL))
+    ov.rest:SetText("-")
+    ov.restFull:SetText("")
   end
   ov.restBox:Show()
   ov.restPicker.Refresh()
@@ -279,12 +280,17 @@ local function BuildOverview(page)
   end)
 
   -- rested XP (estimate for logged out characters) + "Well Rested" rank
-  ov.rest = Text(detail, "GameFontHighlight")
-  ov.rest:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -10)
-  ov.restBox = CreateFrame("Frame", nil, detail)
-  ov.restBox:SetSize(190, 22)
-  ov.restBox:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
-  ov.restBox:SetPoint("TOP", ov.rest, "TOP", 0, 5)
+  -- (framed strip so it stands apart from the played-time numbers)
+  ov.restBox = W.CreatePanel(nil, detail, ov.tableWidth, 34)
+  W.ApplyBackdrop(ov.restBox, 0.4)
+  ov.restBox:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -10)
+  local restLabel = Text(ov.restBox, "GameFontNormal")
+  restLabel:SetPoint("LEFT", 12, 0)
+  restLabel:SetText(L.RESTED_LABEL)
+  ov.rest = Text(ov.restBox, "GameFontHighlight")
+  ov.rest:SetPoint("LEFT", restLabel, "RIGHT", 14, 0)
+  ov.restFull = Text(ov.restBox, "GameFontDisableSmall")
+  ov.restFull:SetPoint("LEFT", ov.rest, "RIGHT", 14, 0)
   local rankOpts = {}
   for r = 0, ns.WELL_RESTED_MAX do rankOpts[#rankOpts + 1] = { value = r, text = tostring(r) } end
   ov.restPicker = W.CreatePicker(ov.restBox, 56, rankOpts,
@@ -296,7 +302,7 @@ local function BuildOverview(page)
       local c = selectedKey and NetPlayedDB.chars[selectedKey]
       if c then ns.SetWellRested(c, r); ns.RefreshMainWindow() end
     end)
-  ov.restPicker:SetPoint("RIGHT", 0, 0)
+  ov.restPicker:SetPoint("RIGHT", -8, 0)
   local rankLabel = Text(ov.restBox, "GameFontNormalSmall", "RIGHT")
   rankLabel:SetPoint("RIGHT", ov.restPicker, "LEFT", -6, 0)
   rankLabel:SetText(L.WELL_RESTED)
@@ -310,7 +316,7 @@ local function BuildOverview(page)
 
   -- fixed header (column names + sum line)
   local head = CreateFrame("Frame", nil, detail)
-  head:SetPoint("TOPLEFT", ov.rest, "BOTTOMLEFT", 0, -14)
+  head:SetPoint("TOPLEFT", ov.restBox, "BOTTOMLEFT", 0, -12)
   head:SetSize(ov.tableWidth, LINE_H * 2 + 2)
   ov.headPool = NewPool(head)
 
