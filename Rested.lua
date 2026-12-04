@@ -9,16 +9,21 @@ local L = ns.L
 -- point to the rate and to the cap.
 --
 -- At logout a snapshot is stored (time, rested %, rest area yes/no). At the
--- next login the real value is compared with it: the measured rate per hour
--- (and the cap, once reached) replaces the assumption for that character.
+-- next login the real value is compared with it. The base rates are fixed game
+-- rules, so only the talent bonus is unknown: the measured bonus (and the cap,
+-- once reached) replaces the assumption, but only if it is plausible. Anything
+-- else (logged out outside after all, values not loaded yet) is ignored.
 
 local RATE_INN = 5 / 8          -- % of a level per hour
 local RATE_OUT = RATE_INN / 4
 local BASE_CAP = 150
 local TALENT_STEP = 0.04
 local TALENT_MAX = 5
-local MIN_MEASURE_HOURS = 1     -- shorter offline times are too imprecise
-local MIN_MEASURE_GAIN = 1      -- in % of a level
+local MIN_MEASURE_HOURS = 2     -- shorter offline times are too imprecise
+local MIN_MEASURE_GAIN = 2      -- in % of a level
+local BONUS_MIN, BONUS_MAX = 0.9, 1 + TALENT_STEP * 5 + 0.1  -- plausible measured bonus
+local CAP_MIN, CAP_MAX = BASE_CAP - 1, BASE_CAP * (1 + TALENT_STEP * 5) + 5
+local DATA_VERSION = 2          -- bump to discard measured values from older versions
 local SNAPSHOT_INTERVAL = 60    -- seconds; covers disconnects and crashes
 local MEASURE_DELAY = 5         -- seconds after login, until the value is current
 
@@ -27,6 +32,7 @@ ns.WELL_RESTED_MAX = TALENT_MAX
 -- The old snapshot must survive until the login measurement is done.
 local measured = false
 local loginTime
+local lastResting  -- last rest state read while playing (IsResting may be unreliable at logout)
 
 -- Live rested XP in % of the current level, nil at max level or on error.
 function ns.LiveRestedPercent()
@@ -53,11 +59,9 @@ function ns.RestedCap(char)
   return char.restCap or BASE_CAP * Bonus(char)
 end
 
--- % of a level per hour; second value: true if measured.
+-- % of a level per hour.
 function ns.RestedRate(char, resting)
-  local m = char.restRate and char.restRate[resting and "inn" or "out"]
-  if m then return m, true end
-  return (resting and RATE_INN or RATE_OUT) * Bonus(char), false
+  return (resting and RATE_INN or RATE_OUT) * (char.restBonus or Bonus(char))
 end
 
 -- Changing the talent rank invalidates the measured values.
@@ -65,7 +69,7 @@ function ns.SetWellRested(char, rank)
   rank = math.max(0, math.min(TALENT_MAX, tonumber(rank) or 0))
   if rank == (char.wellRested or 0) then return end
   char.wellRested = rank
-  char.restRate = nil
+  char.restBonus = nil
   char.restCap = nil
 end
 
@@ -121,19 +125,26 @@ end
 local function Snapshot(atLogout)
   local char = ns.char
   if not char or not measured then return end
+  local resting
+  if atLogout and lastResting ~= nil then
+    resting = lastResting
+  else
+    resting = IsRestingNow()
+    lastResting = resting
+  end
   local old = char.rest
   local pct = ns.LiveRestedPercent()
   if not pct then
     if AtMaxLevel() then char.rest = nil end
-    if old and atLogout then old.t = time(); old.resting = IsRestingNow() end
+    if old and atLogout then old.t = time(); old.resting = resting end
     return
   end
   if atLogout and old and pct == 0 and old.pct > 1 and time() - old.t < 120 then
-    old.t = time(); old.resting = IsRestingNow()
+    old.t = time(); old.resting = resting
     return
   end
   char.rest = {
-    t = time(), pct = pct, resting = IsRestingNow(),
+    t = time(), pct = pct, resting = resting,
     level = UnitLevel("player"),
   }
 end
@@ -144,12 +155,21 @@ function ns.PrintRestedDebug()
     tostring(ns.LiveRestedPercent()), tostring(IsRestingNow()), tostring(measured)))
   for key, c in pairs(NetPlayedDB.chars) do
     local r = c.rest
-    print(string.format("  %s L%s: %s", key, tostring(c.level), r
-      and string.format("%.1f%% @ %s, %s, rank %d", r.pct, date("%d.%m %H:%M", r.t),
-        r.resting and "inn" or "outside", c.wellRested or 0)
-      or "no snapshot"))
+    print(string.format("  %s L%s: %s | rank %d, bonus %s, cap %s", key, tostring(c.level),
+      r and string.format("%.1f%% @ %s, %s", r.pct, date("%d.%m %H:%M", r.t),
+        r.resting and "inn" or "outside") or "no snapshot",
+      c.wellRested or 0,
+      c.restBonus and string.format("%.2f", c.restBonus) or "-",
+      c.restCap and string.format("%.1f", c.restCap) or "-"))
+    local m = c.restLastMeasure
+    if m then
+      print(string.format("      last login: %.1fh offline, %+.1f%%, bonus %.2f, %s",
+        m.hours, m.gain, m.bonus or 0, m.result))
+    end
   end
 end
+
+local function PlausibleCap(v) return v >= CAP_MIN and v <= CAP_MAX end
 
 -- Compares the logout snapshot with the real value after login.
 local function Measure()
@@ -159,21 +179,43 @@ local function Measure()
   if s and now and loginTime and s.level == UnitLevel("player") then
     local hours = (loginTime - s.t) / 3600
     local gain = now - s.pct
-    if now > ns.RestedCap(char) + 0.5 then
+    local m = { hours = hours, gain = gain, result = "too short" }
+    if now > ns.RestedCap(char) + 0.5 and PlausibleCap(now) then
       char.restCap = now -- the cap is higher than assumed
+      m.result = "cap raised"
     end
     if hours >= MIN_MEASURE_HOURS and gain >= MIN_MEASURE_GAIN then
-      local expected = ns.RestedRate(char, s.resting) * hours
-      if now < ns.RestedCap(char) - 1 then
-        char.restRate = char.restRate or {}
-        char.restRate[s.resting and "inn" or "out"] = gain / hours
-      elseif gain < expected * 0.9 then
-        char.restCap = now -- stopped growing early: this is the cap
+      local base = s.resting and RATE_INN or RATE_OUT
+      local bonus = gain / hours / base
+      m.bonus = bonus
+      if now >= ns.RestedCap(char) - 1 then
+        -- Reached the cap while offline: the gain says nothing about the rate.
+        if gain < base * Bonus(char) * hours * 0.9 and PlausibleCap(now) then
+          char.restCap = now
+          m.result = "cap measured"
+        else
+          m.result = "at cap"
+        end
+      elseif bonus >= BONUS_MIN and bonus <= BONUS_MAX then
+        char.restBonus = bonus
+        m.result = "bonus measured"
+      else
+        m.result = "implausible, ignored"
       end
     end
+    char.restLastMeasure = m
   end
   measured = true
   Snapshot()
+end
+
+-- Measured values from older versions may be wrong: drop them once.
+local function Migrate()
+  if (NetPlayedDB.restedVersion or 0) >= DATA_VERSION then return end
+  for _, c in pairs(NetPlayedDB.chars) do
+    c.restRate, c.restCap = nil, nil
+  end
+  NetPlayedDB.restedVersion = DATA_VERSION
 end
 
 local ev = CreateFrame("Frame")
@@ -185,12 +227,16 @@ ev:RegisterEvent("PLAYER_LEVEL_UP")
 ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     loginTime = time()
+    Migrate()
     C_Timer.After(MEASURE_DELAY, Measure)
     C_Timer.NewTicker(SNAPSHOT_INTERVAL, function() Snapshot() end)
   elseif event == "PLAYER_LEVEL_UP" then
     C_Timer.After(1, function() Snapshot() end) -- UnitXPMax updates a moment later
   elseif event == "PLAYER_LOGOUT" then
     Snapshot(true)
+  elseif event == "PLAYER_UPDATE_RESTING" then
+    lastResting = IsRestingNow()
+    Snapshot()
   else
     Snapshot()
   end
