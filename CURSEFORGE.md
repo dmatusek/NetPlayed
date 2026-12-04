@@ -9,6 +9,7 @@
 - **More time categories**: flight, dungeon, raid, PvP, scenario, combat, dead, resting, mounted, crafting
 - **Gold tracking**: gold earned and spent per level (mail and trades are ignored)
 - **Rested XP in the XP bar tooltip**: how rested you are, as a percentage of a level
+- **Rested forecast for your alts**: see which character is worth logging in, including the "Well Rested" legacy talent
 - **All characters at a glance**: total played, AFK and gold across your account
 - **Exact /played sync** with the server at login and on level up, without chat spam
 - **Fully configurable**: choose which rows and columns to show, display and window scale

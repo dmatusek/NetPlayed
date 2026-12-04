@@ -2,36 +2,22 @@ local _, ns = ...
 local L = ns.L
 
 -- Adds one line to the XP bar tooltip: rested XP as a percentage of the
--- current level (the game caps it at 150 %, i.e. one and a half levels).
+-- current level (150 % by default, more with the "Well Rested" talent).
 --
 -- The XP bar frames differ between client generations and are unverified on
 -- WoW Forever, so every candidate is looked up by name or by its
 -- ExhaustionTick child and hooked only if it exists.
 
-local MAX_PCT = 150
-
 local hooked = {}
 local added = false     -- line already in the current tooltip
 local ownTooltip = false -- we opened GameTooltip ourselves (bar had none)
 
--- Rested XP in percent of the current level, or nil when not applicable.
-local function RestedPercent()
-  local ok, pct = pcall(function()
-    if IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel() then return nil end
-    local maxXP = UnitXPMax("player")
-    if type(maxXP) ~= "number" or maxXP <= 0 then return nil end
-    local rested = tonumber(GetXPExhaustion and GetXPExhaustion()) or 0
-    return rested / maxXP * 100
-  end)
-  if ok then return pct end
-end
-
 local function AddRestedLine(tooltip)
-  if added then return end
-  local pct = RestedPercent()
+  if added or not ns.char then return end
+  local pct, toFull = ns.RestedInfo(ns.char)
   if not pct then return end
   local text = string.format(L.RESTED_VALUE, math.floor(pct + 0.5))
-  if pct >= MAX_PCT - 0.5 then text = text .. " (" .. L.RESTED_MAX .. ")" end
+  if toFull <= 0 then text = text .. " (" .. L.RESTED_MAX .. ")" end
   tooltip:AddDoubleLine(L.RESTED_LABEL, text, nil, nil, nil, 1, 1, 1)
   added = true
   tooltip:Show() -- resize to fit the new line

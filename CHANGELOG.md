@@ -12,6 +12,12 @@ section into the new version.
 ### Added
 - The XP bar tooltip shows how rested you are, as a percentage of a level
   (up to 150 %).
+- Rested XP forecast for your other characters: the overview shows how rested
+  each character is by now (estimated, marked with "~") and when it will be
+  full. NetPlayed remembers whether a character logged out in an inn or city
+  and learns each character's real rate at the next login.
+- Per-character setting for the legacy talent "Well Rested" (0-5 points),
+  used for the forecast until the real rate has been measured.
 
 ## [0.3.1] - 2026-12-02
 

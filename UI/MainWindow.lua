@@ -118,6 +118,8 @@ local function RefreshCharList()
       b.name:SetPoint("TOPLEFT", 4, -2)
       b.sub = Text(b, "GameFontDisableSmall")
       b.sub:SetPoint("BOTTOMLEFT", 4, 3)
+      b.rest = Text(b, "GameFontDisableSmall", "RIGHT")
+      b.rest:SetPoint("TOPRIGHT", -4, -4)
       b:SetScript("OnClick", function(self)
         selectedKey = self.key
         ns.RefreshMainWindow()
@@ -128,6 +130,7 @@ local function RefreshCharList()
     b.name:SetText(string.format("%s  |cff999999%d|r", c.name or key, c.level or 0))
     b.sub:SetText(string.format("%s  |  %s %s",
       ns.FormatTime(c.total.played), L.SHORT_AFK, ns.FormatTime(c.total.afk)))
+    b.rest:SetText(ns.FormatRested(c) or "")
     b.hl:SetShown(key == selectedKey)
     b:Show()
   end
@@ -150,6 +153,8 @@ local function RefreshDetail()
     ov.title:SetText("")
     ov.sub:SetText("")
     ov.totals:SetText("")
+    ov.rest:SetText("")
+    ov.restBox:Hide()
     ov.avg:SetText("")
     ov.deleteBtn:Hide()
     ov.sep:Hide()
@@ -163,6 +168,18 @@ local function RefreshDetail()
     L.SHORT_AFK, ns.FormatTime(char.total.afk),
     L.SHORT_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
     L.MONEY, ns.FormatMoney(char.money)))
+  local pct, toFull, live = ns.RestedInfo(char)
+  if pct then
+    local val = string.format(L.RESTED_VALUE, math.floor(pct + 0.5))
+    if not live then val = "~" .. val end
+    local full = toFull <= 0 and L.RESTED_FULL
+      or string.format(L.RESTED_FULL_IN, ns.FormatHours(toFull))
+    ov.rest:SetText(string.format("%s: %s    |cff999999%s|r", L.RESTED_LABEL, val, full))
+  else
+    ov.rest:SetText(string.format("%s: |cff999999-|r", L.RESTED_LABEL))
+  end
+  ov.restBox:Show()
+  ov.restPicker.Refresh()
   ov.deleteBtn:SetShown(selectedKey ~= ns.charKey)
   ov.sep:Show()
 
@@ -261,9 +278,39 @@ local function BuildOverview(page)
     if char then ns.ShowPopup("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
   end)
 
+  -- rested XP (estimate for logged out characters) + "Well Rested" rank
+  ov.rest = Text(detail, "GameFontHighlight")
+  ov.rest:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -10)
+  ov.restBox = CreateFrame("Frame", nil, detail)
+  ov.restBox:SetSize(190, 22)
+  ov.restBox:SetPoint("RIGHT", detail, "RIGHT", 0, 0)
+  ov.restBox:SetPoint("TOP", ov.rest, "TOP", 0, 5)
+  local rankOpts = {}
+  for r = 0, ns.WELL_RESTED_MAX do rankOpts[#rankOpts + 1] = { value = r, text = tostring(r) } end
+  ov.restPicker = W.CreatePicker(ov.restBox, 56, rankOpts,
+    function()
+      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      return c and c.wellRested or 0
+    end,
+    function(r)
+      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      if c then ns.SetWellRested(c, r); ns.RefreshMainWindow() end
+    end)
+  ov.restPicker:SetPoint("RIGHT", 0, 0)
+  local rankLabel = Text(ov.restBox, "GameFontNormalSmall", "RIGHT")
+  rankLabel:SetPoint("RIGHT", ov.restPicker, "LEFT", -6, 0)
+  rankLabel:SetText(L.WELL_RESTED)
+  ov.restPicker:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.WELL_RESTED)
+    GameTooltip:AddLine(L.WELL_RESTED_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  ov.restPicker:HookScript("OnLeave", function() GameTooltip:Hide() end)
+
   -- fixed header (column names + sum line)
   local head = CreateFrame("Frame", nil, detail)
-  head:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -14)
+  head:SetPoint("TOPLEFT", ov.rest, "BOTTOMLEFT", 0, -14)
   head:SetSize(ov.tableWidth, LINE_H * 2 + 2)
   ov.headPool = NewPool(head)
 

@@ -74,6 +74,16 @@ Hovering the XP bar adds a line with your rested XP as a percentage of the
 current level, e.g. "Rested: 85% of a level" (the game caps it at 150 %).
 Source: `GetXPExhaustion` / `UnitXPMax`. Hidden at max level.
 
+For logged-out characters the overview shows an **estimate** ("~112 %") and
+when they will be full. At logout (and every minute, in case of a disconnect)
+NetPlayed stores the rested XP, the time and whether the character is in a
+rest area. The estimate assumes the standard rules (+5 % of a level per 8 h in
+an inn/city, a quarter of that outside, cap 150 %) plus the legacy talent
+"Well Rested" (+4 % rate and cap per point, set per character in the
+overview). At the next login the real value is compared with the snapshot;
+from then on the measured rate (and the cap, once reached) is used. Changing
+the talent rank discards the measured values. Logic: `Rested.lua`.
+
 ### Accuracy
 
 - **Played** is synced silently with the server at login and after every level
@@ -152,6 +162,7 @@ values.
 NetPlayed.toc      addon metadata
 Locales.lua        texts (English, German, French, Russian)
 Core.lua           data model, time tracking, /played sync, slash commands
+Rested.lua         rested XP snapshot, forecast and rate measurement
 UI/Widgets.lua     small UI helpers (with fallbacks if templates are missing)
 UI/Display.lua     the compact display
 UI/Minimap.lua     minimap button
