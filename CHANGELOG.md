@@ -18,6 +18,8 @@ section into the new version.
   and learns each character's real rate at the next login.
 - Per-character setting for the legacy talent "Well Rested" (0-5 points),
   used for the forecast until the real rate has been measured.
+- Characters in the overview list can be reordered by drag & drop. Without
+  a custom order they stay sorted by played time.
 
 ## [0.3.1] - 2026-12-02
 

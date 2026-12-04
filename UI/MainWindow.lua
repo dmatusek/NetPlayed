@@ -14,13 +14,25 @@ local selectedKey
 -- Helpers
 --------------------------------------------------------------------------------
 
+-- Manual order (drag & drop) first, characters not in it yet follow, sorted
+-- by played time (the default without a manual order).
 local function SortedCharKeys()
-  local keys = {}
-  for k in pairs(NetPlayedDB.chars) do table.insert(keys, k) end
-  table.sort(keys, function(a, b)
-    local ca, cb = NetPlayedDB.chars[a], NetPlayedDB.chars[b]
-    return (ca.total.played or 0) > (cb.total.played or 0)
+  local chars = NetPlayedDB.chars
+  local keys, seen = {}, {}
+  for _, k in ipairs(NetPlayedDB.charOrder or {}) do
+    if chars[k] and not seen[k] then
+      keys[#keys + 1] = k
+      seen[k] = true
+    end
+  end
+  local rest = {}
+  for k in pairs(chars) do
+    if not seen[k] then rest[#rest + 1] = k end
+  end
+  table.sort(rest, function(a, b)
+    return (chars[a].total.played or 0) > (chars[b].total.played or 0)
   end)
+  for _, k in ipairs(rest) do keys[#keys + 1] = k end
   return keys
 end
 
@@ -91,6 +103,58 @@ local function LevelColumns()
   return cols
 end
 
+--------------------------------------------------------------------------------
+-- Character list: drag & drop to reorder
+--------------------------------------------------------------------------------
+
+local ROW_H = 32
+local drag -- { key = dragged key, slot = insertion slot 0..n }
+
+-- Insertion slot under the cursor: 0 = above the first row, n = below the last.
+local function DropSlot(count)
+  local top = ov.listContent:GetTop()
+  if not top then return 0 end
+  local _, y = GetCursorPosition()
+  y = y / ov.listContent:GetEffectiveScale()
+  local slot = math.floor((top - y) / ROW_H + 0.5)
+  return math.max(0, math.min(count, slot))
+end
+
+local function UpdateDrag()
+  local keys = SortedCharKeys()
+  drag.slot = DropSlot(#keys)
+  ov.dropLine:ClearAllPoints()
+  ov.dropLine:SetPoint("TOPLEFT", ov.listContent, "TOPLEFT", 0, -drag.slot * ROW_H + 1)
+  ov.dropLine:SetPoint("RIGHT", ov.listContent, "RIGHT", 0, 0)
+  ov.dropLine:Show()
+end
+
+local function StartDrag(button)
+  drag = { key = button.key }
+  button:SetAlpha(0.4)
+  ov.dragFrame:SetScript("OnUpdate", UpdateDrag)
+  UpdateDrag()
+end
+
+local function StopDrag(button)
+  if not drag then return end
+  ov.dragFrame:SetScript("OnUpdate", nil)
+  ov.dropLine:Hide()
+  button:SetAlpha(1)
+  local keys = SortedCharKeys()
+  local from
+  for i, k in ipairs(keys) do if k == drag.key then from = i end end
+  local slot = DropSlot(#keys)
+  if from and slot ~= from - 1 and slot ~= from then
+    table.remove(keys, from)
+    if slot > from then slot = slot - 1 end
+    table.insert(keys, slot + 1, drag.key)
+    NetPlayedDB.charOrder = keys
+  end
+  drag = nil
+  ns.RefreshMainWindow()
+end
+
 local function RefreshCharList()
   local keys = SortedCharKeys()
   if not selectedKey or not NetPlayedDB.chars[selectedKey] then
@@ -107,8 +171,8 @@ local function RefreshCharList()
     local b = ov.charButtons[i]
     if not b then
       b = CreateFrame("Button", nil, ov.listContent)
-      b:SetHeight(32)
-      b:SetPoint("TOPLEFT", 0, -(i - 1) * 32)
+      b:SetHeight(ROW_H)
+      b:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
       b:SetPoint("RIGHT", ov.listContent, "RIGHT", 0, 0)
       b.hl = b:CreateTexture(nil, "BACKGROUND")
       b.hl:SetAllPoints()
@@ -124,6 +188,9 @@ local function RefreshCharList()
         selectedKey = self.key
         ns.RefreshMainWindow()
       end)
+      b:RegisterForDrag("LeftButton")
+      b:SetScript("OnDragStart", StartDrag)
+      b:SetScript("OnDragStop", StopDrag)
       ov.charButtons[i] = b
     end
     b.key = key
@@ -135,7 +202,7 @@ local function RefreshCharList()
     b:Show()
   end
   for i = #keys + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
-  ov.listContent:SetHeight(math.max(1, #keys * 32))
+  ov.listContent:SetHeight(math.max(1, #keys * ROW_H))
 
   ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s    %s %s",
     L.ALL_CHARACTERS,
@@ -258,6 +325,11 @@ local function BuildOverview(page)
   content:SetWidth(LIST_W - 32)
   ov.listContent = content
   ov.charButtons = {}
+  ov.dragFrame = CreateFrame("Frame", nil, content)
+  ov.dropLine = content:CreateTexture(nil, "OVERLAY")
+  ov.dropLine:SetColorTexture(1, 0.82, 0, 0.8)
+  ov.dropLine:SetHeight(2)
+  ov.dropLine:Hide()
 
   -- detail (right)
   local detail = CreateFrame("Frame", nil, page)

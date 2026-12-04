@@ -270,6 +270,9 @@ local function MoveChar(oldKey, newKey, newName)
   if not char or oldKey == newKey or db.chars[newKey] then return false end
   db.chars[newKey] = char
   db.chars[oldKey] = nil
+  for i, k in ipairs(db.charOrder or {}) do
+    if k == oldKey then db.charOrder[i] = newKey end
+  end
   char.name = newName
   return true
 end

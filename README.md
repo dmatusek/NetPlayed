@@ -102,7 +102,8 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
   window. The small gear in its top right corner opens the settings.
 - **Window** (`/np`):
   - **Characters**: all characters with total and AFK time on the left, the sum
-    over all characters (incl. gold) on top. On the right a per-level table,
+    over all characters (incl. gold) on top; drag a character to change the
+    order (default: by played time). On the right a per-level table,
     newest level first, with played, net, AFK, further enabled categories and the
     date the level was finished. Column headers and a sum line stay fixed while
     scrolling. Below it the average per finished level.
