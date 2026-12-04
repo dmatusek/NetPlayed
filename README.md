@@ -126,6 +126,7 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
 /np reset session   reset session values
 /np reset hud       reset display position
 /np name            show the detected character name and all name sources
+/np rested          show the stored rested XP snapshot per character (debug)
 ```
 
 ### Character names (first and last name)

@@ -108,15 +108,47 @@ function ns.FormatRested(char)
   return (live and "" or "~") .. string.format(L.RESTED_PCT, math.floor(pct + 0.5))
 end
 
-local function Snapshot()
+local function AtMaxLevel()
+  local ok, r = pcall(function()
+    return IsPlayerAtEffectiveMaxLevel and IsPlayerAtEffectiveMaxLevel()
+  end)
+  return ok and r and true or false
+end
+
+-- Stores the current state. During logout the XP APIs may already return
+-- nothing or 0; a bad read must never replace a good snapshot, so in that
+-- case only time and rest area are updated.
+local function Snapshot(atLogout)
   local char = ns.char
   if not char or not measured then return end
+  local old = char.rest
   local pct = ns.LiveRestedPercent()
-  if not pct then char.rest = nil; return end
+  if not pct then
+    if AtMaxLevel() then char.rest = nil end
+    if old and atLogout then old.t = time(); old.resting = IsRestingNow() end
+    return
+  end
+  if atLogout and old and pct == 0 and old.pct > 1 and time() - old.t < 120 then
+    old.t = time(); old.resting = IsRestingNow()
+    return
+  end
   char.rest = {
     t = time(), pct = pct, resting = IsRestingNow(),
     level = UnitLevel("player"),
   }
+end
+
+-- /np rested: what is stored per character (for troubleshooting).
+function ns.PrintRestedDebug()
+  ns.Print(string.format("live %s, resting %s, measured %s",
+    tostring(ns.LiveRestedPercent()), tostring(IsRestingNow()), tostring(measured)))
+  for key, c in pairs(NetPlayedDB.chars) do
+    local r = c.rest
+    print(string.format("  %s L%s: %s", key, tostring(c.level), r
+      and string.format("%.1f%% @ %s, %s, rank %d", r.pct, date("%d.%m %H:%M", r.t),
+        r.resting and "inn" or "outside", c.wellRested or 0)
+      or "no snapshot"))
+  end
 end
 
 -- Compares the logout snapshot with the real value after login.
@@ -154,9 +186,11 @@ ev:SetScript("OnEvent", function(_, event)
   if event == "PLAYER_LOGIN" then
     loginTime = time()
     C_Timer.After(MEASURE_DELAY, Measure)
-    C_Timer.NewTicker(SNAPSHOT_INTERVAL, Snapshot)
+    C_Timer.NewTicker(SNAPSHOT_INTERVAL, function() Snapshot() end)
   elseif event == "PLAYER_LEVEL_UP" then
-    C_Timer.After(1, Snapshot) -- UnitXPMax updates a moment later
+    C_Timer.After(1, function() Snapshot() end) -- UnitXPMax updates a moment later
+  elseif event == "PLAYER_LOGOUT" then
+    Snapshot(true)
   else
     Snapshot()
   end

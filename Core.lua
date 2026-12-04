@@ -725,6 +725,8 @@ SlashCmdList.NETPLAYED = function(msg)
     for _, src in ipairs(ns.NameSources()) do
       print(string.format("  %s = %s", src[1], tostring(src[2])))
     end
+  elseif cmd == "rested" then
+    if ns.PrintRestedDebug then ns.PrintRestedDebug() end
   elseif cmd == "reset" and rest == "session" then
     ns.ResetSession()
   elseif cmd == "reset" and rest == "hud" then
