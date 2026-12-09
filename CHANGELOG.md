@@ -9,6 +9,16 @@ section into the new version.
 
 ## [Unreleased]
 
+### Added
+- **Time to level 60**: once a character is level 60, NetPlayed shows how long
+  it took to get there (played, AFK and net) and, separately, the time spent at
+  level 60. It is in the character overview for every level 60 character, in
+  the display (new column "To 60", the level column becomes "At 60"), in the
+  addon menu tooltip and in `/np played`. Works for characters that reached 60
+  before this update, too; played time is exact, AFK and net only cover what
+  NetPlayed tracked (marked with "*" otherwise).
+- A chat message with your time to 60 when you reach it.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

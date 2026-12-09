@@ -6,6 +6,7 @@
 
 - **Played, AFK and net time** for the current level, the whole character and the current session
 - **Per-level history** with played, net and AFK time and the date each level was finished, plus the average per level
+- **Time to level 60**: how long each character needed to reach 60 (played and net), and separately the time spent at 60
 - **More time categories**: flight, dungeon, raid, PvP, scenario, combat, dead, resting, mounted, crafting
 - **Gold tracking**: gold earned and spent per level (mail and trades are ignored)
 - **Rested XP in the XP bar tooltip**: how rested you are, as a percentage of a level

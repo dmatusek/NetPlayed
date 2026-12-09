@@ -61,6 +61,7 @@ for _, r in ipairs(ns.ROWS) do ns.ROW_BY_KEY[r.key] = r end
 
 ns.COLUMNS = {
   setmetatable({ key = "level",   labelKey = "COL_LEVEL" },   labelMeta),
+  setmetatable({ key = "tomax",   labelKey = "COL_TOMAX" },   labelMeta),
   setmetatable({ key = "total",   labelKey = "COL_TOTAL" },   labelMeta),
   setmetatable({ key = "session", labelKey = "COL_SESSION" }, labelMeta),
 }
@@ -84,7 +85,7 @@ local DEFAULTS = {
     crafting = true,
     gold = true, goldSpent = false,
   },
-  columns = { level = true, total = true, session = false },
+  columns = { level = true, tomax = true, total = true, session = false },
 }
 
 local AFK_LEAD_SECONDS = 300   -- client auto-AFK delay
@@ -191,6 +192,45 @@ function ns.GetValue(bucket, key)
     return math.max(0, played - (bucket.afk or 0) - (bucket.flight or 0))
   end
   return bucket[key] or 0
+end
+
+--------------------------------------------------------------------------------
+-- Max level: time to reach it and time spent at it
+--------------------------------------------------------------------------------
+
+ns.MAX_LEVEL = 60
+
+-- Splits a max-level character's values: "to" = everything before reaching
+-- the max level (total minus the max-level record), "at" = the max-level
+-- record itself. Derived from the stored data, so it works for characters
+-- that reached the max level before this feature existed, and stays fixed
+-- while playing on (total and level record grow by the same amount).
+-- nil until the level time was synced with /played, the split is exact then.
+function ns.MaxLevelBuckets(char)
+  if not char or (char.level or 0) < ns.MAX_LEVEL then return nil end
+  local at = char.levels and char.levels[ns.MAX_LEVEL]
+  if not at or not at.synced or not char.total then return nil end
+  local to = {}
+  for k, v in pairs(char.total) do
+    if type(v) == "number" then to[k] = math.max(0, v - (at[k] or 0)) end
+  end
+  return to, at
+end
+
+-- True when every level below the max level was fully tracked, i.e. AFK and
+-- the other categories in "to max" are complete (played time is always exact).
+function ns.MaxLevelComplete(char)
+  for lvl = 1, ns.MAX_LEVEL - 1 do
+    local rec = char.levels[lvl]
+    if not rec or rec.partial then return false end
+  end
+  return true
+end
+
+-- Date the max level was reached, if known.
+function ns.MaxLevelReachedAt(char)
+  local prev = char.levels[ns.MAX_LEVEL - 1]
+  if prev and prev.finish and prev.finish > 0 then return prev.finish end
 end
 
 --------------------------------------------------------------------------------
@@ -571,6 +611,9 @@ local function OnTimePlayed(totalTime, levelTime)
 
   local rec = ns.CurrentLevelRecord()
   if rec and levelTime then
+    if not rec.synced and ns.UpdateDisplayLayout and char.level >= ns.MAX_LEVEL then
+      C_Timer.After(0, ns.UpdateDisplayLayout)
+    end
     if not rec.synced then
       rec.synced = true
       -- More than 2 minutes of level time we did not see ourselves means the
@@ -599,6 +642,16 @@ local function OnLevelUp(newLevel)
   char.levelPlayed = 0
   -- Resync shortly after so the level time matches the server again.
   C_Timer.After(3, function() ns.RequestPlayed(true) end)
+  if newLevel >= ns.MAX_LEVEL then
+    C_Timer.After(6, function()
+      local to = ns.MaxLevelBuckets(char)
+      if to then
+        ns.Print(string.format(L.MAX_REACHED, ns.MAX_LEVEL,
+          ns.FormatTime(to.played), ns.FormatTime(ns.GetValue(to, "net"))))
+      end
+    end)
+  end
+  if ns.UpdateDisplayLayout then ns.UpdateDisplayLayout() end
   if ns.RefreshMainWindow then ns.RefreshMainWindow() end
 end
 
@@ -689,6 +742,13 @@ function ns.PrintSummary()
         ns.FormatValue(row, ns.GetValue(char.total, row.key))))
     end
   end
+  local to, at = ns.MaxLevelBuckets(char)
+  if to then
+    print(string.format(L.SUMMARY_MAX, L.COL_TOMAX,
+      ns.FormatTime(to.played), ns.FormatTime(ns.GetValue(to, "net"))))
+    print(string.format(L.SUMMARY_MAX, L.COL_ATMAX,
+      ns.FormatTime(at.played), ns.FormatTime(ns.GetValue(at, "net"))))
+  end
 end
 
 --------------------------------------------------------------------------------
@@ -759,8 +819,16 @@ function NetPlayed_OnAddonCompartmentEnter(_, menuButton)
   if char and rec then
     GameTooltip:AddDoubleLine(L.ROW_PLAYED, ns.FormatTime(char.total.played), 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(L.ROW_AFK, ns.FormatTime(char.total.afk), 1, 1, 1, 1, 1, 1)
-    GameTooltip:AddDoubleLine(L.ROW_NET .. " (" .. L.COL_LEVEL .. ")",
-      ns.FormatTime(ns.GetValue(rec, "net")), 1, 1, 1, 1, 1, 1)
+    local to, at = ns.MaxLevelBuckets(char)
+    if to then
+      GameTooltip:AddDoubleLine(L.ROW_NET .. " (" .. L.COL_TOMAX .. ")",
+        ns.FormatTime(ns.GetValue(to, "net")), 1, 1, 1, 1, 1, 1)
+      GameTooltip:AddDoubleLine(L.ROW_NET .. " (" .. L.COL_ATMAX .. ")",
+        ns.FormatTime(ns.GetValue(at, "net")), 1, 1, 1, 1, 1, 1)
+    else
+      GameTooltip:AddDoubleLine(L.ROW_NET .. " (" .. L.COL_LEVEL .. ")",
+        ns.FormatTime(ns.GetValue(rec, "net")), 1, 1, 1, 1, 1, 1)
+    end
   end
   GameTooltip:AddLine(" ")
   GameTooltip:AddLine(L.TIP_LEFT, 0.7, 0.7, 0.7)

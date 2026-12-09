@@ -220,6 +220,7 @@ local function RefreshDetail()
     ov.title:SetText("")
     ov.sub:SetText("")
     ov.totals:SetText("")
+    ov.maxLine:SetText("")
     ov.restBox:Hide()
     ov.avg:SetText("")
     ov.deleteBtn:Hide()
@@ -234,6 +235,31 @@ local function RefreshDetail()
     L.SHORT_AFK, ns.FormatTime(char.total.afk),
     L.SHORT_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
     L.MONEY, ns.FormatMoney(char.money)))
+
+  -- Max level: time to reach it and time spent at it, one line each.
+  -- "*" = not fully tracked (AFK/net incomplete), like partial level lines.
+  local to, at = ns.MaxLevelBuckets(char)
+  ov.restBox:ClearAllPoints()
+  if to then
+    local function Line(label, b, mark)
+      return string.format("%s:   %s %s    %s %s%s    %s %s%s", label,
+        L.SHORT_PLAYED, ns.FormatTime(b.played),
+        L.SHORT_AFK, ns.FormatTime(b.afk), mark,
+        L.SHORT_NET, ns.FormatTime(ns.GetValue(b, "net")), mark)
+    end
+    local reached = ns.MaxLevelReachedAt(char)
+    local toLabel = L.COL_TOMAX
+    if reached then toLabel = toLabel .. " |cff999999(" .. date("%d.%m.%y", reached) .. ")|r" end
+    local mark = ns.MaxLevelComplete(char) and "" or "*"
+    ov.maxLine:SetText(Line(toLabel, to, mark) .. "\n" .. Line(L.COL_ATMAX, at, at.partial and "*" or ""))
+    ov.maxLine:Show()
+    ov.restBox:SetPoint("TOPLEFT", ov.maxLine, "BOTTOMLEFT", 0, -10)
+  else
+    ov.maxLine:SetText("")
+    ov.maxLine:Hide()
+    ov.restBox:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -10)
+  end
+
   local pct, toFull, live = ns.RestedInfo(char)
   if pct then
     local val = string.format(L.RESTED_VALUE, math.floor(pct + 0.5))
@@ -343,6 +369,9 @@ local function BuildOverview(page)
   ov.sub:SetPoint("TOPLEFT", ov.title, "BOTTOMLEFT", 0, -4)
   ov.totals = Text(detail, "GameFontHighlight")
   ov.totals:SetPoint("TOPLEFT", ov.sub, "BOTTOMLEFT", 0, -8)
+  ov.maxLine = Text(detail, "GameFontHighlight")
+  ov.maxLine:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -6)
+  ov.maxLine:SetSpacing(4)
 
   ov.deleteBtn = W.CreateButton(detail, L.DELETE_CHAR, 130, 20)
   ov.deleteBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)

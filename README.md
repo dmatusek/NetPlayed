@@ -106,7 +106,9 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
     order (default: by played time). On the right a per-level table,
     newest level first, with played, net, AFK, further enabled categories and the
     date the level was finished. Column headers and a sum line stay fixed while
-    scrolling. Below it the average per finished level.
+    scrolling. Below it the average per finished level. For level 60
+    characters, two extra lines show the time it took to reach 60 and the time
+    spent at 60 (played, AFK, net).
   - **Settings**: which rows and columns are shown, percentages, lock or hide the
     display in combat, minimap button, and sliders for display and window scale.
     100 % equals your current UI scale, so both follow when you change it.

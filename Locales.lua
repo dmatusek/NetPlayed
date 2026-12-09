@@ -151,6 +151,10 @@ strings.enUS = {
   },
   SUMMARY_HEAD      = "Summary for %s (level %d):",
   SUMMARY_LINE      = "  %s: level %s | total %s",
+  COL_TOMAX         = "To 60",
+  COL_ATMAX         = "At 60",
+  SUMMARY_MAX       = "  %s: played %s | net %s",
+  MAX_REACHED       = "Level %d reached after %s played (net %s).",
 }
 
 -- German ------------------------------------------------------------------
@@ -264,6 +268,10 @@ strings.deDE = {
   },
   SUMMARY_HEAD      = "Zusammenfassung für %s (Stufe %d):",
   SUMMARY_LINE      = "  %s: Stufe %s | Gesamt %s",
+  COL_TOMAX         = "Bis 60",
+  COL_ATMAX         = "Auf 60",
+  SUMMARY_MAX       = "  %s: gespielt %s | netto %s",
+  MAX_REACHED       = "Stufe %d erreicht nach %s Spielzeit (netto %s).",
 }
 
 -- French ------------------------------------------------------------------
@@ -377,6 +385,10 @@ strings.frFR = {
   },
   SUMMARY_HEAD      = "Résumé pour %s (niveau %d) :",
   SUMMARY_LINE      = "  %s : niveau %s | total %s",
+  COL_TOMAX         = "Jusqu'au 60",
+  COL_ATMAX         = "Au niv. 60",
+  SUMMARY_MAX       = "  %s : joué %s | net %s",
+  MAX_REACHED       = "Niveau %d atteint après %s de jeu (net %s).",
 }
 
 -- Russian -----------------------------------------------------------------
@@ -493,6 +505,10 @@ strings.ruRU = {
   },
   SUMMARY_HEAD      = "Сводка для %s (уровень %d):",
   SUMMARY_LINE      = "  %s: уровень %s | всего %s",
+  COL_TOMAX         = "До 60",
+  COL_ATMAX         = "На 60",
+  SUMMARY_MAX       = "  %s: в игре %s | чистое %s",
+  MAX_REACHED       = "Уровень %d достигнут за %s в игре (чистое %s).",
 }
 
 ns.SetLanguage("auto")

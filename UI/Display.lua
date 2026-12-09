@@ -58,8 +58,12 @@ function ns.UpdateDisplayLayout()
   for _, row in ipairs(ns.ROWS) do
     if s.rows[row.key] then table.insert(layout.rows, row) end
   end
+  -- "To 60" only exists at max level; there the level column is "At 60".
+  local atMax = ns.char and (ns.char.level or 0) >= ns.MAX_LEVEL
   for _, col in ipairs(ns.COLUMNS) do
-    if s.columns[col.key] then table.insert(layout.cols, col) end
+    if s.columns[col.key] and (col.key ~= "tomax" or atMax) then
+      table.insert(layout.cols, col)
+    end
   end
 
   local valueW = s.showPercent and VALUE_W_PCT or VALUE_W
@@ -73,7 +77,7 @@ function ns.UpdateDisplayLayout()
     local fs = FS(i, "GameFontNormalSmall")
     fs:SetJustifyH("RIGHT")
     fs:SetWidth(valueW)
-    fs:SetText(col.label)
+    fs:SetText((col.key == "level" and atMax) and L.COL_ATMAX or col.label)
     headers[c] = fs
   end
 
@@ -124,6 +128,7 @@ end
 
 local function BucketFor(colKey)
   if colKey == "level" then return ns.CurrentLevelRecord()
+  elseif colKey == "tomax" then return (ns.MaxLevelBuckets(ns.char))
   elseif colKey == "total" then return ns.char and ns.char.total
   else return ns.session end
 end
@@ -137,7 +142,9 @@ function ns.UpdateDisplay()
     for r, row in ipairs(layout.rows) do
       local v = ns.GetValue(bucket, row.key)
       local text = ns.FormatValue(row, v)
-      if showPct and row.key ~= "played" and row.kind ~= "money" then
+      if not bucket then
+        text = "-" -- e.g. "To 60" until the first /played sync
+      elseif showPct and row.key ~= "played" and row.kind ~= "money" then
         local pct = played > 0 and (v / played * 100) or 0
         text = string.format("%s |cff999999%2.0f%%|r", text, pct)
       end
