@@ -9,6 +9,8 @@ section into the new version.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-09
+
 ### Added
 - **Time to level 60**: once a character is level 60, NetPlayed shows how long
   it took to get there (played, AFK and net) and, separately, the time spent at
@@ -89,7 +91,8 @@ First release.
 - Slash commands `/np` and `/netplayed`.
 - English and German localization.
 
-[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.4.0...HEAD
+[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/dmatusek/NetPlayed/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dmatusek/NetPlayed/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/dmatusek/NetPlayed/compare/v0.3.0...v0.3.1
 [0.3.0]: https://github.com/dmatusek/NetPlayed/compare/v0.2.1...v0.3.0
