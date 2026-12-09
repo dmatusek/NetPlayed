@@ -19,6 +19,10 @@ section into the new version.
   NetPlayed tracked (marked with "*" otherwise).
 - A chat message with your time to 60 when you reach it.
 
+### Changed
+- The level table in the overview labels each line as a step ("59-60"
+  instead of "59"), so it is clear that the line is the time from 59 to 60.
+
 ## [0.4.0] - 2026-12-04
 
 ### Added

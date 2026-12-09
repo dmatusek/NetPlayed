@@ -4,7 +4,7 @@ local L, W = ns.L, ns.W
 local WIN_W, WIN_H = 940, 480
 local LIST_W = 210
 local LINE_H = 16
-local LVL_W, VAL_W, DATE_W = 44, 84, 80
+local LVL_W, VAL_W, DATE_W = 56, 84, 80
 local SCROLLBAR_W = 24
 
 local win, tabs, pages = nil, {}, {}
@@ -302,7 +302,9 @@ local function RefreshDetail()
     if isCurrent then fin = L.CURRENT
     elseif rec.finish and rec.finish > 0 then fin = date("%d.%m.%y", rec.finish)
     else fin = "-" end
-    DrawLine(ov.pool, y, tostring(lvl) .. (rec.partial and "*" or ""), values, fin,
+    -- "59-60" = time spent at 59 until reaching 60; the max level has no next one.
+    local lvlText = lvl < ns.MAX_LEVEL and (lvl .. "-" .. (lvl + 1)) or tostring(lvl)
+    DrawLine(ov.pool, y, lvlText .. (rec.partial and "*" or ""), values, fin,
       isCurrent and "GameFontNormalSmall" or "GameFontHighlightSmall")
     y = y - LINE_H
 
