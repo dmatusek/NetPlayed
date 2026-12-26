@@ -19,8 +19,9 @@ local selectedKey
 -- Helpers
 --------------------------------------------------------------------------------
 
--- Manual order (drag & drop) first, characters not in it yet follow, sorted
--- by played time (the default without a manual order).
+-- Grouped by ruleset. Within a group: manual order (drag & drop) first,
+-- characters not in it yet follow, sorted by played time (the default without
+-- a manual order).
 local function SortedCharKeys()
   local chars = NetPlayedDB.chars
   local keys, seen = {}, {}
@@ -38,7 +39,16 @@ local function SortedCharKeys()
     return (chars[a].total.played or 0) > (chars[b].total.played or 0)
   end)
   for _, k in ipairs(rest) do keys[#keys + 1] = k end
-  return keys
+
+  local grouped = {}
+  local function AddGroup(ruleset)
+    for _, k in ipairs(keys) do
+      if (chars[k].ruleset or "unknown") == ruleset then grouped[#grouped + 1] = k end
+    end
+  end
+  for _, r in ipairs(ns.RULESETS) do AddGroup(r) end
+  AddGroup("unknown")
+  return grouped
 end
 
 local function Text(parent, template, justify)
@@ -137,23 +147,55 @@ end
 --------------------------------------------------------------------------------
 
 local ROW_H = 32
-local drag -- { key = dragged key, slot = insertion slot 0..n }
+local GROUP_H = 20
+local drag -- { key = dragged key }
 
--- Insertion slot under the cursor: 0 = above the first row, n = below the last.
-local function DropSlot(count)
+-- Splits the sorted keys into ruleset groups with their position in the list:
+-- { ruleset, first = index of the first key, count, top = offset of the first
+-- row }. Returns the groups and the total height. A single group has no title.
+local function CharGroups(keys)
+  local groups = {}
+  for i, k in ipairs(keys) do
+    local r = NetPlayedDB.chars[k].ruleset or "unknown"
+    local g = groups[#groups]
+    if not g or g.ruleset ~= r then
+      g = { ruleset = r, first = i, count = 0 }
+      groups[#groups + 1] = g
+    end
+    g.count = g.count + 1
+  end
+  local y = 0
+  for _, g in ipairs(groups) do
+    if #groups > 1 then y = y + GROUP_H end
+    g.top = y
+    y = y + g.count * ROW_H
+  end
+  return groups, y
+end
+
+-- Insertion slot under the cursor, limited to the group of the dragged
+-- character: slot n = below the n-th key. Also returns the slot's offset.
+local function DropSlot(keys)
+  local group
+  for _, g in ipairs(CharGroups(keys)) do
+    for i = g.first, g.first + g.count - 1 do
+      if keys[i] == drag.key then group = g end
+    end
+  end
   local top = ov.listContent:GetTop()
-  if not top then return 0 end
+  if not group or not top then return nil end
   local _, y = GetCursorPosition()
   y = y / ov.listContent:GetEffectiveScale()
-  local slot = math.floor((top - y) / ROW_H + 0.5)
-  return math.max(0, math.min(count, slot))
+  local n = math.floor((top - y - group.top) / ROW_H + 0.5)
+  n = math.max(0, math.min(group.count, n))
+  return group.first - 1 + n, group.top + n * ROW_H
 end
 
 local function UpdateDrag()
-  local keys = SortedCharKeys()
-  drag.slot = DropSlot(#keys)
+  local slot, offset = DropSlot(SortedCharKeys())
+  if not slot then return end
   ov.dropLine:ClearAllPoints()
-  ov.dropLine:SetPoint("TOPLEFT", ov.listContent, "TOPLEFT", 0, -drag.slot * ROW_H + 1)
+  ov.dropLine:SetPoint("TOPLEFT", ov.listContent, "TOPLEFT", 0, -offset + 1)
   ov.dropLine:SetPoint("RIGHT", ov.listContent, "RIGHT", 0, 0)
   ov.dropLine:Show()
 end
@@ -173,8 +215,8 @@ local function StopDrag(button)
   local keys = SortedCharKeys()
   local from
   for i, k in ipairs(keys) do if k == drag.key then from = i end end
-  local slot = DropSlot(#keys)
-  if from and slot ~= from - 1 and slot ~= from then
+  local slot = DropSlot(keys)
+  if from and slot and slot ~= from - 1 and slot ~= from then
     table.remove(keys, from)
     if slot > from then slot = slot - 1 end
     table.insert(keys, slot + 1, drag.key)
@@ -190,6 +232,22 @@ local function RefreshCharList()
     selectedKey = ns.charKey or keys[1]
   end
 
+  local groups, listHeight = CharGroups(keys)
+  local rowTop = {}
+  for i, g in ipairs(groups) do
+    for n = 0, g.count - 1 do rowTop[g.first + n] = g.top + n * ROW_H end
+    local title = ov.groupTitles[i]
+    if not title then
+      title = Text(ov.listContent, "GameFontNormalSmall")
+      ov.groupTitles[i] = title
+    end
+    title:ClearAllPoints()
+    title:SetPoint("TOPLEFT", 4, -(g.top - GROUP_H) - 5)
+    title:SetText(L["RULESET_" .. g.ruleset:upper()])
+    title:SetShown(#groups > 1)
+  end
+  for i = #groups + 1, #ov.groupTitles do ov.groupTitles[i]:Hide() end
+
   local sum = { played = 0, afk = 0 }
   for i, key in ipairs(keys) do
     local c = NetPlayedDB.chars[key]
@@ -200,8 +258,6 @@ local function RefreshCharList()
     if not b then
       b = CreateFrame("Button", nil, ov.listContent)
       b:SetHeight(ROW_H)
-      b:SetPoint("TOPLEFT", 0, -(i - 1) * ROW_H)
-      b:SetPoint("RIGHT", ov.listContent, "RIGHT", 0, 0)
       b.hl = b:CreateTexture(nil, "BACKGROUND")
       b.hl:SetAllPoints()
       b.hl:SetColorTexture(1, 0.82, 0, 0.12)
@@ -228,6 +284,9 @@ local function RefreshCharList()
       ov.charButtons[i] = b
     end
     b.key = key
+    b:ClearAllPoints()
+    b:SetPoint("TOPLEFT", 0, -rowTop[i])
+    b:SetPoint("TOPRIGHT", 0, -rowTop[i])
     local coords = c.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[c.class]
     if coords then b.icon:SetTexCoord(unpack(coords)) end
     b.icon:SetShown(coords ~= nil)
@@ -240,7 +299,7 @@ local function RefreshCharList()
     b:Show()
   end
   for i = #keys + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
-  ov.listContent:SetHeight(math.max(1, #keys * ROW_H))
+  ov.listContent:SetHeight(math.max(1, listHeight))
 
   ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s",
     L.ALL_CHARACTERS,
@@ -422,6 +481,7 @@ local function BuildOverview(page)
   content:SetWidth(LIST_W - 32)
   ov.listContent = content
   ov.charButtons = {}
+  ov.groupTitles = {}
   ov.dragFrame = CreateFrame("Frame", nil, content)
   ov.dropLine = content:CreateTexture(nil, "OVERLAY")
   ov.dropLine:SetColorTexture(1, 0.82, 0, 0.8)
