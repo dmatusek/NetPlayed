@@ -210,10 +210,12 @@ local function RefreshCharList()
     L.SHORT_NET, ns.FormatTime(math.max(0, sum.played - sum.afk))))
 
   local gold = {}
-  for i, g in ipairs(ns.GoldByRuleset()) do
+  local byRuleset, hasUnknown = ns.GoldByRuleset()
+  for i, g in ipairs(byRuleset) do
     gold[i] = L["RULESET_" .. g[1]:upper()] .. " " .. ns.FormatMoney(g[2])
   end
   ov.goldLine:SetText(L.MONEY .. ":   " .. table.concat(gold, "    "))
+  ov.goldReset:SetShown(hasUnknown)
 end
 
 local function RefreshDetail()
@@ -240,7 +242,7 @@ local function RefreshDetail()
     L.SHORT_PLAYED, ns.FormatTime(char.total.played),
     L.SHORT_AFK, ns.FormatTime(char.total.afk),
     L.SHORT_NET, ns.FormatTime(ns.GetValue(char.total, "net")),
-    L.MONEY, ns.FormatMoney(char.money)))
+    L.MONEY, char.money and ns.FormatMoney(char.money) or "-"))
 
   -- Max level: time to reach it and time spent at it, one line each.
   -- "*" = not fully tracked (AFK/net incomplete), like partial level lines.
@@ -349,6 +351,23 @@ local function BuildOverview(page)
   ov.allLine:SetPoint("TOPLEFT", 4, -2)
   ov.goldLine = Text(page, "GameFontHighlight")
   ov.goldLine:SetPoint("TOPLEFT", ov.allLine, "BOTTOMLEFT", 0, -5)
+  -- Only visible while there is gold without a known ruleset.
+  ov.goldReset = W.CreateButton(page, L.RESET_UNKNOWN, 100, 18)
+  ov.goldReset:SetPoint("LEFT", ov.goldLine, "RIGHT", 12, 0)
+  ov.goldReset:SetScript("OnClick", function()
+    ns.ResetUnknownGold()
+    ns.RefreshMainWindow()
+  end)
+  ov.goldReset:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.RESET_UNKNOWN_TITLE)
+    GameTooltip:AddLine(L.RESET_UNKNOWN_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  ov.goldReset:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  ov.goldReset:HookScript("OnHide", function(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
+  end)
 
   -- character list (left)
   local listBox = W.CreatePanel(nil, page, LIST_W, 10)

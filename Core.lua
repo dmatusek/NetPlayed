@@ -273,14 +273,23 @@ function ns.GoldByRuleset()
   local sums = {}
   for _, c in pairs(NetPlayedDB.chars) do
     local r = c.ruleset or "unknown"
-    sums[r] = (sums[r] or 0) + (c.money or 0)
+    -- Without a ruleset only recorded gold counts, so a reset clears "unknown".
+    if c.ruleset or c.money then sums[r] = (sums[r] or 0) + (c.money or 0) end
   end
   local list = {}
   for _, r in ipairs(ns.RULESETS) do
     if sums[r] then list[#list + 1] = { r, sums[r] } end
   end
   if sums.unknown then list[#list + 1] = { "unknown", sums.unknown } end
-  return list
+  return list, sums.unknown ~= nil
+end
+
+-- Forgets the stored gold of characters without a known ruleset. It is
+-- recorded again, with the ruleset, on their next login.
+function ns.ResetUnknownGold()
+  for _, c in pairs(NetPlayedDB.chars) do
+    if not c.ruleset then c.money = nil end
+  end
 end
 
 local function Trim(s)

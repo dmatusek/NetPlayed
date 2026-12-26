@@ -96,6 +96,9 @@ strings.enUS = {
   RULESET_RPPVP     = "RP-PvP",
   RULESET_HARDCORE  = "Hardcore",
   RULESET_UNKNOWN   = "Unknown",
+  RESET_UNKNOWN     = "Reset",
+  RESET_UNKNOWN_TITLE = "Reset unknown gold",
+  RESET_UNKNOWN_TIP = "Removes the stored gold of characters whose ruleset is not known yet. Played times are kept. The gold is recorded again the next time you log in with the character.",
   SET_GOLD_IGNORE   = "Ignore gold from mail and trade",
   SET_GOLD_IGNORE_TIP = "Money taken from the mailbox (e.g. sent from alts or auction sales) or received in a trade is not counted as earned/spent.",
 
@@ -222,6 +225,9 @@ strings.deDE = {
   RULESET_RPPVP     = "RP-PvP",
   RULESET_HARDCORE  = "Hardcore",
   RULESET_UNKNOWN   = "Unbekannt",
+  RESET_UNKNOWN     = "Zurücksetzen",
+  RESET_UNKNOWN_TITLE = "Unbekanntes Gold zurücksetzen",
+  RESET_UNKNOWN_TIP = "Entfernt das gespeicherte Gold von Charakteren, deren Servertyp noch nicht bekannt ist. Spielzeiten bleiben erhalten. Beim nächsten Login mit dem Charakter wird das Gold neu erfasst.",
   SET_GOLD_IGNORE   = "Gold aus Post und Handel ignorieren",
   SET_GOLD_IGNORE_TIP = "Gold aus dem Briefkasten (z. B. von Twinks oder Auktionsverkäufen) oder aus einem Handel zählt nicht als eingenommen/ausgegeben.",
 
@@ -345,6 +351,9 @@ strings.frFR = {
   RULESET_RPPVP     = "JdR-JcJ",
   RULESET_HARDCORE  = "Hardcore",
   RULESET_UNKNOWN   = "Inconnu",
+  RESET_UNKNOWN     = "Réinitialiser",
+  RESET_UNKNOWN_TITLE = "Réinitialiser l'or inconnu",
+  RESET_UNKNOWN_TIP = "Supprime l'or enregistré des personnages dont le type de serveur n'est pas encore connu. Les temps de jeu sont conservés. L'or est de nouveau enregistré à la prochaine connexion du personnage.",
   SET_GOLD_IGNORE   = "Ignorer l'or du courrier et des échanges",
   SET_GOLD_IGNORE_TIP = "L'or retiré de la boîte aux lettres (envois de vos personnages secondaires, ventes à l'hôtel des ventes) ou reçu lors d'un échange n'est pas compté comme gagné/dépensé.",
 
@@ -468,6 +477,9 @@ strings.ruRU = {
   RULESET_RPPVP     = "RP-PvP",
   RULESET_HARDCORE  = "Hardcore",
   RULESET_UNKNOWN   = "Неизвестно",
+  RESET_UNKNOWN     = "Сбросить",
+  RESET_UNKNOWN_TITLE = "Сбросить неизвестное золото",
+  RESET_UNKNOWN_TIP = "Удаляет сохранённое золото персонажей, тип сервера которых ещё не известен. Игровое время сохраняется. Золото будет записано снова при следующем входе персонажем.",
   SET_GOLD_IGNORE   = "Не учитывать золото из почты и обмена",
   SET_GOLD_IGNORE_TIP = "Золото, полученное по почте (например, от своих персонажей или с аукциона) или при обмене, не учитывается как полученное/потраченное.",
 

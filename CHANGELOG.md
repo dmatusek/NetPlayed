@@ -14,7 +14,9 @@ section into the new version.
   characters. It shows it separately for Normal, PvP and RP (and RP-PvP or
   Hardcore, if you play there). Each character's ruleset is shown in its
   details. Log in once with each character so NetPlayed learns its ruleset;
-  until then its gold is listed under "Unknown".
+  until then its gold is listed under "Unknown". A "Reset" button next to it
+  removes that gold, e.g. for characters you no longer play; played times are
+  kept.
 
 ## [0.5.0] - 2026-12-09
 
