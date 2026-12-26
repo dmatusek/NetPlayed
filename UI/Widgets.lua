@@ -45,6 +45,62 @@ function W.CreatePanel(name, parent, width, height)
   return f
 end
 
+-- Main window in the style of the game's own panels: metal frame, title bar
+-- and round portrait. Falls back to a plain panel with a small logo.
+function W.CreateWindow(name, width, height, title, icon)
+  local f, templated = TryCreate("Frame", name, UIParent, "PortraitFrameTemplate")
+  if templated and f.SetTitle and f.SetPortraitToAsset and f.CloseButton then
+    f:SetSize(width, height)
+    f:SetTitle(title)
+    f:SetPortraitToAsset(icon)
+    f.CloseButton:SetScript("OnClick", function() f:Hide() end)
+    return f
+  end
+  f:Hide()
+  f = W.CreatePanel(name, UIParent, width, height)
+  W.CreateCloseButton(f)
+  local logo = f:CreateTexture(nil, "ARTWORK")
+  logo:SetTexture(icon)
+  logo:SetSize(36, 36)
+  logo:SetPoint("TOPLEFT", 12, -12)
+  local fs = f:CreateFontString(nil, "OVERLAY", "GameFontNormal")
+  fs:SetPoint("TOP", 0, -8)
+  fs:SetText(title)
+  return f
+end
+
+-- Recessed content area, slightly darkened so text stays easy to read.
+function W.CreateInset(parent)
+  local f, templated = TryCreate("Frame", nil, parent, "InsetFrameTemplate")
+  if templated then
+    local shade = f:CreateTexture(nil, "BACKGROUND", nil, -4)
+    shade:SetPoint("TOPLEFT", 3, -3)
+    shade:SetPoint("BOTTOMRIGHT", -3, 3)
+    shade:SetColorTexture(0, 0, 0, 0.45)
+  else
+    W.ApplyBackdrop(f, 0.4)
+  end
+  return f
+end
+
+-- Tab hanging below the window. tab.SetSelected(bool) switches its look.
+function W.CreateTab(parent, text)
+  local b, templated = TryCreate("Button", nil, parent, "PanelTabButtonTemplate")
+  if templated and PanelTemplates_SelectTab and PanelTemplates_DeselectTab then
+    b:SetText(text)
+    b.SetSelected = function(on)
+      if on then PanelTemplates_SelectTab(b) else PanelTemplates_DeselectTab(b) end
+    end
+    return b
+  end
+  b:Hide()
+  b = W.CreateButton(parent, text, 120, 22)
+  b.SetSelected = function(on)
+    if on then b:LockHighlight() else b:UnlockHighlight() end
+  end
+  return b
+end
+
 function W.CreateButton(parent, text, width, height)
   local b, templated = TryCreate("Button", nil, parent, "UIPanelButtonTemplate")
   b:SetSize(width or 120, height or 22)

@@ -14,6 +14,7 @@ local GEAR_ALPHA = 0.35
 local GEAR_TEXTURE = "Interface\\AddOns\\NetPlayed\\media\\gear"
 
 local f
+local headLine -- thin line below the column names
 local pool = {}
 local layout = { rows = {}, cols = {} }
 
@@ -111,7 +112,14 @@ function ns.UpdateDisplayLayout()
       fs:Hide()
     end
   end
-  if hasHeader then y = y - LINE_H end
+  headLine:SetShown(hasHeader)
+  if hasHeader then
+    y = y - LINE_H
+    headLine:ClearAllPoints()
+    headLine:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+    headLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - GEAR_SPACE, y)
+    y = y - 4
+  end
 
   for _, cells in ipairs(layout.cells) do
     cells.label:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
@@ -166,6 +174,9 @@ function ns.CreateDisplay()
   f = W.CreatePanel("NetPlayedDisplay", UIParent, 200, 60)
   W.ApplyBackdrop(f, 0.6)
   f:SetFrameStrata("LOW")
+  headLine = f:CreateTexture(nil, "ARTWORK")
+  headLine:SetColorTexture(1, 0.82, 0, 0.25)
+  headLine:SetHeight(1)
   W.MakeMovable(f, SavePosition)
   f.canMove = function() return not ns.settings.lockHUD end
   -- Small gear in the top right corner: opens the settings.

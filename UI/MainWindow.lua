@@ -1,13 +1,18 @@
 local _, ns = ...
 local L, W = ns.L, ns.W
 
-local WIN_W, WIN_H = 940, 498
-local LIST_W = 210
+local WIN_W, WIN_H = 966, 524
+local LIST_W = 236
+local PAGE_PAD = 8      -- window edge to content
+local INSET_PAD = 12    -- inset edge to its content
+local INSET_TOP = -36   -- insets start below the portrait
+local CELL_PAD = 4      -- table text to the edge of the row shading
 local LINE_H = 16
 local LVL_W, VAL_W, DATE_W = 56, 84, 80
 local SCROLLBAR_W = 24
 
 local win, tabs, pages = nil, {}, {}
+local ov = {} -- widgets of the overview page
 local selectedKey
 
 --------------------------------------------------------------------------------
@@ -64,10 +69,36 @@ local function PoolGet(pool, template, justify)
   return fs
 end
 
+-- "|cffrrggbb" of a class, white if unknown.
+local function ClassColorCode(class)
+  local c = class and RAID_CLASS_COLORS and RAID_CLASS_COLORS[class]
+  if not c then return "|cffffffff" end
+  return string.format("|cff%02x%02x%02x", c.r * 255, c.g * 255, c.b * 255)
+end
+
+-- Row shading of the level table.
+local function StripeReset()
+  for _, t in ipairs(ov.stripes) do t:Hide() end
+end
+local function Stripe(i, y, isCurrent)
+  local t = ov.stripes[i]
+  if not t then
+    t = ov.tableContent:CreateTexture(nil, "BACKGROUND")
+    t:SetHeight(LINE_H)
+    ov.stripes[i] = t
+  end
+  t:ClearAllPoints()
+  t:SetPoint("TOPLEFT", 0, y + 3)
+  t:SetPoint("TOPRIGHT", 0, y + 3)
+  if isCurrent then t:SetColorTexture(1, 0.82, 0, 0.12)
+  else t:SetColorTexture(1, 1, 1, 0.04) end
+  t:SetShown(isCurrent or i % 2 == 0)
+end
+
 -- Draws one table line: level cell, value cells, date cell.
 local function DrawLine(pool, y, lvlText, values, dateText, template)
   local parent = pool.parent
-  local x = 0
+  local x = CELL_PAD
   local function Cell(text, width, justify)
     local fs = PoolGet(pool, template, justify)
     fs:SetWidth(width)
@@ -84,15 +115,13 @@ end
 -- Overview page
 --------------------------------------------------------------------------------
 
-local ov = {}
-
 -- Played, Net, AFK always; then as many enabled rows as fit the width.
 local function LevelColumns()
   local cols = {
     ns.ROW_BY_KEY.played, ns.ROW_BY_KEY.net, ns.ROW_BY_KEY.afk,
   }
   local width = ov.tableWidth or 600
-  local maxCols = math.max(3, math.floor((width - LVL_W - DATE_W) / VAL_W))
+  local maxCols = math.max(3, math.floor((width - LVL_W - DATE_W - CELL_PAD) / VAL_W))
   for _, row in ipairs(ns.ROWS) do
     if #cols >= maxCols then break end
     if ns.settings.rows[row.key]
@@ -175,14 +204,20 @@ local function RefreshCharList()
       b:SetPoint("RIGHT", ov.listContent, "RIGHT", 0, 0)
       b.hl = b:CreateTexture(nil, "BACKGROUND")
       b.hl:SetAllPoints()
-      b.hl:SetColorTexture(1, 1, 1, 0.08)
+      b.hl:SetColorTexture(1, 0.82, 0, 0.12)
       b:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
-      b.name = Text(b, "GameFontHighlight")
-      b.name:SetPoint("TOPLEFT", 4, -2)
-      b.sub = Text(b, "GameFontDisableSmall")
-      b.sub:SetPoint("BOTTOMLEFT", 4, 3)
+      b.icon = b:CreateTexture(nil, "ARTWORK")
+      b.icon:SetTexture("Interface\\TargetingFrame\\UI-Classes-Circles")
+      b.icon:SetSize(24, 24)
+      b.icon:SetPoint("LEFT", 4, 0)
       b.rest = Text(b, "GameFontDisableSmall", "RIGHT")
       b.rest:SetPoint("TOPRIGHT", -4, -4)
+      b.name = Text(b, "GameFontHighlight")
+      b.name:SetPoint("TOPLEFT", 34, -2)
+      b.name:SetPoint("TOPRIGHT", b.rest, "TOPLEFT", -4, 2)
+      b.name:SetWordWrap(false)
+      b.sub = Text(b, "GameFontDisableSmall")
+      b.sub:SetPoint("BOTTOMLEFT", 34, 3)
       b:SetScript("OnClick", function(self)
         selectedKey = self.key
         ns.RefreshMainWindow()
@@ -193,7 +228,11 @@ local function RefreshCharList()
       ov.charButtons[i] = b
     end
     b.key = key
-    b.name:SetText(string.format("%s  |cff999999%d|r", c.name or key, c.level or 0))
+    local coords = c.class and CLASS_ICON_TCOORDS and CLASS_ICON_TCOORDS[c.class]
+    if coords then b.icon:SetTexCoord(unpack(coords)) end
+    b.icon:SetShown(coords ~= nil)
+    b.name:SetText(string.format("%s%s|r  |cff999999%d|r",
+      ClassColorCode(c.class), c.name or key, c.level or 0))
     b.sub:SetText(string.format("%s  |  %s %s",
       ns.FormatTime(c.total.played), L.SHORT_AFK, ns.FormatTime(c.total.afk)))
     b.rest:SetText(ns.FormatRested(c) or "")
@@ -222,6 +261,7 @@ local function RefreshDetail()
   local char = selectedKey and NetPlayedDB.chars[selectedKey]
   PoolReset(ov.headPool)
   PoolReset(ov.pool)
+  StripeReset()
   if not char then
     ov.title:SetText("")
     ov.sub:SetText("")
@@ -234,7 +274,8 @@ local function RefreshDetail()
     return
   end
 
-  ov.title:SetText(string.format("%s  (%s %d)", ns.CharDisplayName(char), L.COL_LEVEL, char.level or 0))
+  ov.title:SetText(string.format("%s%s|r  (%s %d)",
+    ClassColorCode(char.class), ns.CharDisplayName(char), L.COL_LEVEL, char.level or 0))
   local since = string.format(L.TRACKING_SINCE, ns.FormatDate(char.trackingSince))
   if char.ruleset then since = L["RULESET_" .. char.ruleset:upper()] .. "  |  " .. since end
   ov.sub:SetText(since)
@@ -296,8 +337,8 @@ local function RefreshDetail()
   local sums = {}
   for c = 1, #cols do sums[c] = 0 end
   local finished, sumPlayed, sumNet = 0, 0, 0
-  local y = 0
-  for _, lvl in ipairs(levels) do
+  local y = -3
+  for i, lvl in ipairs(levels) do
     local rec = char.levels[lvl]
     local isCurrent = (lvl == char.level) and not rec.finish
     local values = {}
@@ -312,6 +353,7 @@ local function RefreshDetail()
     else fin = "-" end
     -- "59-60" = time spent at 59 until reaching 60; the max level has no next one.
     local lvlText = lvl < ns.MAX_LEVEL and (lvl .. "-" .. (lvl + 1)) or tostring(lvl)
+    Stripe(i, y, isCurrent)
     DrawLine(ov.pool, y, lvlText .. (rec.partial and "*" or ""), values, fin,
       isCurrent and "GameFontNormalSmall" or "GameFontHighlightSmall")
     y = y - LINE_H
@@ -324,7 +366,7 @@ local function RefreshDetail()
   end
   if #levels == 0 then
     local fs = PoolGet(ov.pool, "GameFontDisableSmall")
-    fs:SetPoint("TOPLEFT", 0, 0)
+    fs:SetPoint("TOPLEFT", CELL_PAD, y)
     fs:SetText(L.NO_LEVELS)
     y = -LINE_H
   end
@@ -348,7 +390,7 @@ end
 
 local function BuildOverview(page)
   ov.allLine = Text(page, "GameFontHighlight")
-  ov.allLine:SetPoint("TOPLEFT", 4, -2)
+  ov.allLine:SetPoint("TOPLEFT", 58, 0) -- right of the portrait
   ov.goldLine = Text(page, "GameFontHighlight")
   ov.goldLine:SetPoint("TOPLEFT", ov.allLine, "BOTTOMLEFT", 0, -5)
   -- Only visible while there is gold without a known ruleset.
@@ -370,9 +412,9 @@ local function BuildOverview(page)
   end)
 
   -- character list (left)
-  local listBox = W.CreatePanel(nil, page, LIST_W, 10)
-  W.ApplyBackdrop(listBox, 0.4)
-  listBox:SetPoint("TOPLEFT", 0, -42)
+  local listBox = W.CreateInset(page)
+  listBox:SetWidth(LIST_W)
+  listBox:SetPoint("TOPLEFT", 0, INSET_TOP)
   listBox:SetPoint("BOTTOMLEFT", 0, 0)
   local sf, content = W.CreateScrollArea(listBox)
   sf:SetPoint("TOPLEFT", 6, -6)
@@ -387,10 +429,13 @@ local function BuildOverview(page)
   ov.dropLine:Hide()
 
   -- detail (right)
-  local detail = CreateFrame("Frame", nil, page)
-  detail:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 12, 0)
-  detail:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
-  ov.tableWidth = WIN_W - 24 - LIST_W - 12 - SCROLLBAR_W
+  local detailBox = W.CreateInset(page)
+  detailBox:SetPoint("TOPLEFT", listBox, "TOPRIGHT", 4, 0)
+  detailBox:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", 0, 0)
+  local detail = CreateFrame("Frame", nil, detailBox)
+  detail:SetPoint("TOPLEFT", INSET_PAD, -10)
+  detail:SetPoint("BOTTOMRIGHT", -INSET_PAD, 8)
+  ov.tableWidth = WIN_W - 2 * PAGE_PAD - LIST_W - 4 - 2 * INSET_PAD - SCROLLBAR_W
 
   ov.title = Text(detail, "GameFontNormalLarge")
   ov.title:SetPoint("TOPLEFT", 0, -2)
@@ -451,7 +496,7 @@ local function BuildOverview(page)
   ov.headPool = NewPool(head)
 
   ov.sep = detail:CreateTexture(nil, "ARTWORK")
-  ov.sep:SetColorTexture(1, 1, 1, 0.15)
+  ov.sep:SetColorTexture(1, 0.82, 0, 0.25)
   ov.sep:SetHeight(1)
   ov.sep:SetPoint("TOPLEFT", head, "BOTTOMLEFT", 0, -3)
   ov.sep:SetWidth(ov.tableWidth)
@@ -469,6 +514,7 @@ local function BuildOverview(page)
   tsf:SetPoint("TOPLEFT", ov.sep, "BOTTOMLEFT", 0, -6)
   tsf:SetPoint("BOTTOMRIGHT", detail, "BOTTOMRIGHT", -SCROLLBAR_W, 50)
   ov.tableContent = tcontent
+  ov.stripes = {}
   ov.pool = NewPool(tcontent)
 end
 
@@ -511,8 +557,14 @@ local function FormatPercent(v)
   return string.format("%d %%", math.floor(v * 100 + 0.5))
 end
 
-local function BuildSettings(page)
+local function BuildSettings(parent)
   local s = ns.settings
+  local box = W.CreateInset(parent)
+  box:SetPoint("TOPLEFT", 0, INSET_TOP)
+  box:SetPoint("BOTTOMRIGHT", 0, 0)
+  local page = CreateFrame("Frame", nil, box)
+  page:SetPoint("TOPLEFT", INSET_PAD, -10)
+  page:SetPoint("BOTTOMRIGHT", -INSET_PAD, 8)
   local function Header(text, x, y)
     local fs = Text(page, "GameFontNormal")
     fs:SetPoint("TOPLEFT", x, y)
@@ -615,14 +667,9 @@ local function BuildSettings(page)
   hint:SetPoint("TOPLEFT", x0, y)
   hint:SetText(L.SET_SCALE_HINT)
 
-  -- Subtle icon + version in the bottom right corner
-  local icon = page:CreateTexture(nil, "ARTWORK")
-  icon:SetTexture(ns.ICON_TRANSPARENT)
-  icon:SetSize(40, 40)
-  icon:SetAlpha(0.5)
-  icon:SetPoint("BOTTOMRIGHT", page, "BOTTOMRIGHT", -4, 4)
+  -- Version in the bottom right corner
   local ver = Text(page, "GameFontDisableSmall", "RIGHT")
-  ver:SetPoint("RIGHT", icon, "LEFT", -6, 0)
+  ver:SetPoint("BOTTOMRIGHT", 0, 0)
   ver:SetText(L.ADDON_NAME .. " " .. (ns.VERSION or ""))
 end
 
@@ -632,9 +679,7 @@ end
 
 local function SelectTab(name)
   for key, page in pairs(pages) do page:SetShown(key == name) end
-  for key, tab in pairs(tabs) do
-    if key == name then tab:LockHighlight() else tab:UnlockHighlight() end
-  end
+  for key, tab in pairs(tabs) do tab.SetSelected(key == name) end
   win.activeTab = name
   if name == "settings" then
     for _, cb in ipairs(checkboxes) do cb:Refresh() end
@@ -643,40 +688,32 @@ local function SelectTab(name)
 end
 
 local function CreateMainWindow()
-  win = W.CreatePanel("NetPlayedMainWindow", UIParent, WIN_W, WIN_H)
+  win = W.CreateWindow("NetPlayedMainWindow", WIN_W, WIN_H, L.ADDON_NAME, ns.ICON)
   win:SetPoint("CENTER")
   win:SetFrameStrata("DIALOG")
   win:SetToplevel(true)
   W.MakeMovable(win)
+  win:SetClampRectInsets(0, 0, 0, -30) -- keep the tabs on screen, too
   win:Hide()
   if not tContains(UISpecialFrames, "NetPlayedMainWindow") then
     table.insert(UISpecialFrames, "NetPlayedMainWindow") -- close with ESC
   end
-  W.CreateCloseButton(win)
 
   win:SetScale(ns.settings.windowScale or 1)
-
-  local logo = win:CreateTexture(nil, "ARTWORK")
-  logo:SetTexture(ns.ICON_TRANSPARENT)
-  logo:SetSize(20, 20)
-  logo:SetPoint("TOPLEFT", 10, -6)
-  local title = Text(win, "GameFontNormal")
-  title:SetPoint("LEFT", logo, "RIGHT", 4, 0)
-  title:SetText(L.ADDON_NAME)
 
   local tabDefs = { { "overview", L.TAB_OVERVIEW }, { "settings", L.TAB_SETTINGS } }
   local prev
   for _, def in ipairs(tabDefs) do
-    local b = W.CreateButton(win, def[2], 120, 20)
+    local b = W.CreateTab(win, def[2])
     if prev then b:SetPoint("LEFT", prev, "RIGHT", 4, 0)
-    else b:SetPoint("TOPLEFT", 120, -6) end
+    else b:SetPoint("TOPLEFT", win, "BOTTOMLEFT", 12, 2) end
     b:SetScript("OnClick", function() SelectTab(def[1]) end)
     tabs[def[1]] = b
     prev = b
 
     local page = CreateFrame("Frame", nil, win)
-    page:SetPoint("TOPLEFT", 12, -36)
-    page:SetPoint("BOTTOMRIGHT", -12, 12)
+    page:SetPoint("TOPLEFT", PAGE_PAD, -28)
+    page:SetPoint("BOTTOMRIGHT", -PAGE_PAD, PAGE_PAD)
     pages[def[1]] = page
   end
 

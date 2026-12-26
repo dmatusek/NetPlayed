@@ -9,6 +9,13 @@ section into the new version.
 
 ## [Unreleased]
 
+### Changed
+- **New look**: the window now looks like the game's own panels, with a metal
+  frame, a solid background and tabs at the bottom.
+- The character list shows class icons, and names are in class color.
+- The level table has subtle row shading, and the current level is highlighted.
+- The display has a thin line below the column names.
+
 ## [0.6.0] - 2026-12-26
 
 ### Changed
