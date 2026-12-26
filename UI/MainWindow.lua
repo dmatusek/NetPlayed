@@ -1,7 +1,7 @@
 local _, ns = ...
 local L, W = ns.L, ns.W
 
-local WIN_W, WIN_H = 940, 480
+local WIN_W, WIN_H = 940, 498
 local LIST_W = 210
 local LINE_H = 16
 local LVL_W, VAL_W, DATE_W = 56, 84, 80
@@ -161,12 +161,11 @@ local function RefreshCharList()
     selectedKey = ns.charKey or keys[1]
   end
 
-  local sum = { played = 0, afk = 0, money = 0 }
+  local sum = { played = 0, afk = 0 }
   for i, key in ipairs(keys) do
     local c = NetPlayedDB.chars[key]
     sum.played = sum.played + (c.total.played or 0)
     sum.afk = sum.afk + (c.total.afk or 0)
-    sum.money = sum.money + (c.money or 0)
 
     local b = ov.charButtons[i]
     if not b then
@@ -204,12 +203,17 @@ local function RefreshCharList()
   for i = #keys + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
   ov.listContent:SetHeight(math.max(1, #keys * ROW_H))
 
-  ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s    %s %s",
+  ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s",
     L.ALL_CHARACTERS,
     L.SHORT_PLAYED, ns.FormatTime(sum.played),
     L.SHORT_AFK, ns.FormatTime(sum.afk),
-    L.SHORT_NET, ns.FormatTime(math.max(0, sum.played - sum.afk)),
-    L.MONEY, ns.FormatMoney(sum.money)))
+    L.SHORT_NET, ns.FormatTime(math.max(0, sum.played - sum.afk))))
+
+  local gold = {}
+  for i, g in ipairs(ns.GoldByRuleset()) do
+    gold[i] = L["RULESET_" .. g[1]:upper()] .. " " .. ns.FormatMoney(g[2])
+  end
+  ov.goldLine:SetText(L.MONEY .. ":   " .. table.concat(gold, "    "))
 end
 
 local function RefreshDetail()
@@ -229,7 +233,9 @@ local function RefreshDetail()
   end
 
   ov.title:SetText(string.format("%s  (%s %d)", ns.CharDisplayName(char), L.COL_LEVEL, char.level or 0))
-  ov.sub:SetText(string.format(L.TRACKING_SINCE, ns.FormatDate(char.trackingSince)))
+  local since = string.format(L.TRACKING_SINCE, ns.FormatDate(char.trackingSince))
+  if char.ruleset then since = L["RULESET_" .. char.ruleset:upper()] .. "  |  " .. since end
+  ov.sub:SetText(since)
   ov.totals:SetText(string.format("%s %s    %s %s    %s %s    %s %s",
     L.SHORT_PLAYED, ns.FormatTime(char.total.played),
     L.SHORT_AFK, ns.FormatTime(char.total.afk),
@@ -341,11 +347,13 @@ end
 local function BuildOverview(page)
   ov.allLine = Text(page, "GameFontHighlight")
   ov.allLine:SetPoint("TOPLEFT", 4, -2)
+  ov.goldLine = Text(page, "GameFontHighlight")
+  ov.goldLine:SetPoint("TOPLEFT", ov.allLine, "BOTTOMLEFT", 0, -5)
 
   -- character list (left)
   local listBox = W.CreatePanel(nil, page, LIST_W, 10)
   W.ApplyBackdrop(listBox, 0.4)
-  listBox:SetPoint("TOPLEFT", 0, -24)
+  listBox:SetPoint("TOPLEFT", 0, -42)
   listBox:SetPoint("BOTTOMLEFT", 0, 0)
   local sf, content = W.CreateScrollArea(listBox)
   sf:SetPoint("TOPLEFT", 6, -6)

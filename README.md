@@ -66,7 +66,9 @@ Every row exists in three scopes: **Level** (current level), **Total**
 
 Gold from the mailbox and from trades is ignored by default (configurable), so
 money sent between alts does not distort the numbers. The current gold of each
-character is stored as well.
+character is stored as well and summed up per ruleset
+(`C_GameRules.IsGameRuleActive`); a character counts as "Unknown" until it has
+logged in once with this version.
 
 ### Rested XP
 
@@ -102,7 +104,8 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
   window. The small gear in its top right corner opens the settings.
 - **Window** (`/np`):
   - **Characters**: all characters with total and AFK time on the left, the sum
-    over all characters (incl. gold) on top; drag a character to change the
+    over all characters and the gold per ruleset (Normal, PvP, RP, ...) on
+    top; drag a character to change the
     order (default: by played time). On the right a per-level table,
     newest level first, with played, net, AFK, further enabled categories and the
     date the level was finished. Column headers and a sum line stay fixed while

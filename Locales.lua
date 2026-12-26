@@ -90,6 +90,12 @@ strings.enUS = {
 
   SUM               = "Sum",
   MONEY             = "Gold",
+  RULESET_NORMAL    = "Normal",
+  RULESET_PVP       = "PvP",
+  RULESET_RP        = "RP",
+  RULESET_RPPVP     = "RP-PvP",
+  RULESET_HARDCORE  = "Hardcore",
+  RULESET_UNKNOWN   = "Unknown",
   SET_GOLD_IGNORE   = "Ignore gold from mail and trade",
   SET_GOLD_IGNORE_TIP = "Money taken from the mailbox (e.g. sent from alts or auction sales) or received in a trade is not counted as earned/spent.",
 
@@ -210,6 +216,12 @@ strings.deDE = {
 
   SUM               = "Summe",
   MONEY             = "Gold",
+  RULESET_NORMAL    = "Normal",
+  RULESET_PVP       = "PvP",
+  RULESET_RP        = "RP",
+  RULESET_RPPVP     = "RP-PvP",
+  RULESET_HARDCORE  = "Hardcore",
+  RULESET_UNKNOWN   = "Unbekannt",
   SET_GOLD_IGNORE   = "Gold aus Post und Handel ignorieren",
   SET_GOLD_IGNORE_TIP = "Gold aus dem Briefkasten (z. B. von Twinks oder Auktionsverkäufen) oder aus einem Handel zählt nicht als eingenommen/ausgegeben.",
 
@@ -327,6 +339,12 @@ strings.frFR = {
 
   SUM               = "Somme",
   MONEY             = "Or",
+  RULESET_NORMAL    = "Normal",
+  RULESET_PVP       = "JcJ",
+  RULESET_RP        = "JdR",
+  RULESET_RPPVP     = "JdR-JcJ",
+  RULESET_HARDCORE  = "Hardcore",
+  RULESET_UNKNOWN   = "Inconnu",
   SET_GOLD_IGNORE   = "Ignorer l'or du courrier et des échanges",
   SET_GOLD_IGNORE_TIP = "L'or retiré de la boîte aux lettres (envois de vos personnages secondaires, ventes à l'hôtel des ventes) ou reçu lors d'un échange n'est pas compté comme gagné/dépensé.",
 
@@ -444,6 +462,12 @@ strings.ruRU = {
 
   SUM               = "Сумма",
   MONEY             = "Золото",
+  RULESET_NORMAL    = "Обычный",
+  RULESET_PVP       = "PvP",
+  RULESET_RP        = "RP",
+  RULESET_RPPVP     = "RP-PvP",
+  RULESET_HARDCORE  = "Hardcore",
+  RULESET_UNKNOWN   = "Неизвестно",
   SET_GOLD_IGNORE   = "Не учитывать золото из почты и обмена",
   SET_GOLD_IGNORE_TIP = "Золото, полученное по почте (например, от своих персонажей или с аукциона) или при обмене, не учитывается как полученное/потраченное.",
 

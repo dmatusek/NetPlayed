@@ -245,6 +245,44 @@ local function GetRealm()
   return realm or ""
 end
 
+-- Rulesets in display order. Gold can't be moved between them.
+ns.RULESETS = { "normal", "pvp", "rp", "rppvp", "hardcore" }
+
+-- Ruleset of the current character, nil if the client doesn't tell. WoW
+-- Forever hides the realm name, so the active game rules are the only source.
+-- "Normal" has no rule of its own: it is the absence of the others.
+function ns.DetectRuleset()
+  local rules = Enum and Enum.GameRule
+  if not (rules and rules.PvPRuleset and rules.RPRuleset
+          and C_GameRules and C_GameRules.IsGameRuleActive) then return nil end
+  local ok, pvp, rp, hardcore = pcall(function()
+    local active = C_GameRules.IsGameRuleActive
+    return active(rules.PvPRuleset), active(rules.RPRuleset),
+      rules.HardcoreRuleset and active(rules.HardcoreRuleset)
+  end)
+  if not ok then return nil end
+  if hardcore then return "hardcore" end
+  if pvp and rp then return "rppvp" end
+  return pvp and "pvp" or rp and "rp" or "normal"
+end
+
+-- Sums the current gold of all characters per ruleset. Characters that have
+-- not logged in since rulesets are recorded end up under "unknown".
+-- Returns a list of { ruleset, copper }, only rulesets with characters.
+function ns.GoldByRuleset()
+  local sums = {}
+  for _, c in pairs(NetPlayedDB.chars) do
+    local r = c.ruleset or "unknown"
+    sums[r] = (sums[r] or 0) + (c.money or 0)
+  end
+  local list = {}
+  for _, r in ipairs(ns.RULESETS) do
+    if sums[r] then list[#list + 1] = { r, sums[r] } end
+  end
+  if sums.unknown then list[#list + 1] = { "unknown", sums.unknown } end
+  return list
+end
+
 local function Trim(s)
   return type(s) == "string" and s:match("^%s*(.-)%s*$") or nil
 end
@@ -317,10 +355,11 @@ local function MoveChar(oldKey, newKey, newName)
   return true
 end
 
--- Re-checks the name later: the player frame may not show the full name yet
--- at login time.
+-- Re-checks name and ruleset later: the player frame may not show the full
+-- name yet at login time.
 function ns.RefreshCharacterName()
   if not ns.char then return end
+  ns.char.ruleset = ns.DetectRuleset() or ns.char.ruleset
   local key, name = CharKey()
   if key ~= ns.charKey and MoveChar(ns.charKey, key, name) then
     ns.charKey = key
@@ -365,6 +404,7 @@ local function InitCharacter()
   char.class = classFile
   char.race = select(2, UnitRace("player"))
   char.faction = UnitFactionGroup("player")
+  char.ruleset = ns.DetectRuleset() or char.ruleset
 
   local level = UnitLevel("player")
   if char.level and level > char.level then
@@ -788,6 +828,7 @@ SlashCmdList.NETPLAYED = function(msg)
     for _, src in ipairs(ns.NameSources()) do
       print(string.format("  %s = %s", src[1], tostring(src[2])))
     end
+    print("  Ruleset = " .. tostring(ns.DetectRuleset()))
   elseif cmd == "rested" then
     if ns.PrintRestedDebug then ns.PrintRestedDebug() end
   elseif cmd == "reset" and rest == "session" then

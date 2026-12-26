@@ -9,6 +9,13 @@ section into the new version.
 
 ## [Unreleased]
 
+### Changed
+- **Gold per ruleset**: the overview no longer adds up the gold of all your
+  characters. It shows it separately for Normal, PvP and RP (and RP-PvP or
+  Hardcore, if you play there). Each character's ruleset is shown in its
+  details. Log in once with each character so NetPlayed learns its ruleset;
+  until then its gold is listed under "Unknown".
+
 ## [0.5.0] - 2026-12-09
 
 ### Added
