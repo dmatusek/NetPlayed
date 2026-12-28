@@ -14,6 +14,7 @@ local GEAR_ALPHA = 0          -- only visible while the mouse is over the displa
 local GEAR_ALPHA_HOVER = 0.6
 
 -- Calm hierarchy: values stand out, labels and zero values step back.
+local COLOR_TITLE = { 0.6, 0.6, 0.6 }
 local COLOR_HEADER = { 1, 0.82, 0 }
 local COLOR_LABEL = { 0.75, 0.75, 0.75 }
 local COLOR_VALUE = { 1, 1, 1 }
@@ -79,7 +80,13 @@ function ns.UpdateDisplayLayout()
   local i = 0
   local labelW = 0
 
-  -- Header line
+  -- Header line: addon name on the left, then the column names
+  i = i + 1
+  local title = FS(i, "GameFontNormalSmall", COLOR_TITLE)
+  title:SetJustifyH("LEFT")
+  title:SetWidth(0)
+  title:SetText(L.ADDON_NAME)
+  labelW = title:GetStringWidth()
   local headers = {}
   for c, col in ipairs(layout.cols) do
     i = i + 1
@@ -111,23 +118,16 @@ function ns.UpdateDisplayLayout()
   end
 
   labelW = math.ceil(labelW) + 6
-  local hasHeader = #layout.cols > 1
   local y = -PAD
+  title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   for c, fs in ipairs(headers) do
-    if hasHeader then
-      fs:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
-    else
-      fs:Hide()
-    end
+    fs:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
   end
-  headLine:SetShown(hasHeader)
-  if hasHeader then
-    y = y - LINE_H
-    headLine:ClearAllPoints()
-    headLine:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-    headLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - GEAR_SPACE, y)
-    y = y - 5
-  end
+  y = y - LINE_H
+  headLine:ClearAllPoints()
+  headLine:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
+  headLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - GEAR_SPACE, y)
+  y = y - 5
 
   for _, cells in ipairs(layout.cells) do
     cells.label:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
