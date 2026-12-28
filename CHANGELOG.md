@@ -9,6 +9,8 @@ section into the new version.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-28
+
 ### Added
 - **Bank characters**: tick "Bank character" in a character's details to move
   it to its own "Bank" group at the end of the list, which shows ruleset and
@@ -117,7 +119,8 @@ First release.
 - Slash commands `/np` and `/netplayed`.
 - English and German localization.
 
-[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/dmatusek/NetPlayed/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/dmatusek/NetPlayed/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/dmatusek/NetPlayed/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/dmatusek/NetPlayed/compare/v0.3.1...v0.4.0
