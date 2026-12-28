@@ -38,6 +38,16 @@ function W.ApplyBackdrop(f, alpha)
   end
 end
 
+-- Fades a texture from one color to another ({ r, g, b, a }); plain first
+-- color if the client has no gradients.
+function W.SetGradient(tex, orientation, from, to)
+  tex:SetColorTexture(1, 1, 1, 1)
+  local ok = pcall(function()
+    tex:SetGradient(orientation, CreateColor(unpack(from)), CreateColor(unpack(to)))
+  end)
+  if not ok then tex:SetColorTexture(unpack(from)) end
+end
+
 function W.CreatePanel(name, parent, width, height)
   local f = TryCreate("Frame", name, parent or UIParent, "BackdropTemplate")
   f:SetSize(width, height)

@@ -101,7 +101,8 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
 ## Usage
 
 - **Display**: a small text block, drag with left click, right click opens the
-  window. The small gear in its top right corner opens the settings.
+  window. The small gear in its top right corner (visible on mouseover)
+  opens the settings.
 - **Window** (`/np`):
   - **Characters**: all characters with total and AFK time on the left, the sum
     over all characters and the gold per ruleset (Normal, PvP, RP, ...) on

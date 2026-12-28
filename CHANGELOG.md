@@ -16,6 +16,9 @@ section into the new version.
   can show it again at any time, and logging in with it does so, too.
 
 ### Changed
+- The display looks a little calmer: labels and zero values are dimmed so the
+  actual times stand out, with softer borders and a bit more space. The gear
+  for the settings only appears while the mouse is over the display.
 - The "Delete character" button is gone, so AFK time and level history can't be
   lost with a click. To delete a character's data for good, use
   `/np delete <name>`.

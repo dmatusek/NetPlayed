@@ -4,13 +4,20 @@ local L, W = ns.L, ns.W
 -- Compact, plain text display: one row per enabled time type, one column per
 -- enabled scope (Level / Total / Session).
 
-local PAD = 8
-local LINE_H = 14
+local PAD = 9
+local LINE_H = 15
 local VALUE_W = 64
 local VALUE_W_PCT = 96
 local GEAR_SIZE = 12
 local GEAR_SPACE = GEAR_SIZE + 4  -- extra width on the right for the gear
-local GEAR_ALPHA = 0.35
+local GEAR_ALPHA = 0          -- only visible while the mouse is over the display
+local GEAR_ALPHA_HOVER = 0.6
+
+-- Calm hierarchy: values stand out, labels and zero values step back.
+local COLOR_HEADER = { 1, 0.82, 0 }
+local COLOR_LABEL = { 0.75, 0.75, 0.75 }
+local COLOR_VALUE = { 1, 1, 1 }
+local COLOR_ZERO = { 0.5, 0.5, 0.5 }
 local GEAR_TEXTURE = "Interface\\AddOns\\NetPlayed\\media\\gear"
 
 local f
@@ -18,13 +25,14 @@ local headLine -- thin line below the column names
 local pool = {}
 local layout = { rows = {}, cols = {} }
 
-local function FS(i, template)
+local function FS(i, template, color)
   local fs = pool[i]
   if not fs then
     fs = f:CreateFontString(nil, "OVERLAY")
     pool[i] = fs
   end
   fs:SetFontObject(template)
+  fs:SetTextColor(unpack(color))
   fs:ClearAllPoints()
   fs:Show()
   return fs
@@ -75,7 +83,7 @@ function ns.UpdateDisplayLayout()
   local headers = {}
   for c, col in ipairs(layout.cols) do
     i = i + 1
-    local fs = FS(i, "GameFontNormalSmall")
+    local fs = FS(i, "GameFontNormalSmall", COLOR_HEADER)
     fs:SetJustifyH("RIGHT")
     fs:SetWidth(valueW)
     fs:SetText((col.key == "level" and atMax) and L.COL_ATMAX or col.label)
@@ -86,7 +94,7 @@ function ns.UpdateDisplayLayout()
   layout.cells = {}
   for r, row in ipairs(layout.rows) do
     i = i + 1
-    local lbl = FS(i, "GameFontHighlightSmall")
+    local lbl = FS(i, "GameFontHighlightSmall", COLOR_LABEL)
     lbl:SetJustifyH("LEFT")
     lbl:SetWidth(0)
     lbl:SetText(row.label)
@@ -94,7 +102,7 @@ function ns.UpdateDisplayLayout()
     local cells = { label = lbl }
     for c = 1, #layout.cols do
       i = i + 1
-      local fs = FS(i, "GameFontHighlightSmall")
+      local fs = FS(i, "GameFontHighlightSmall", COLOR_VALUE)
       fs:SetJustifyH("RIGHT")
       fs:SetWidth(valueW)
       cells[c] = fs
@@ -118,7 +126,7 @@ function ns.UpdateDisplayLayout()
     headLine:ClearAllPoints()
     headLine:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
     headLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - GEAR_SPACE, y)
-    y = y - 4
+    y = y - 5
   end
 
   for _, cells in ipairs(layout.cells) do
@@ -156,7 +164,9 @@ function ns.UpdateDisplay()
         local pct = played > 0 and (v / played * 100) or 0
         text = string.format("%s |cff999999%2.0f%%|r", text, pct)
       end
-      layout.cells[r][c]:SetText(text)
+      local cell = layout.cells[r][c]
+      cell:SetText(text)
+      cell:SetTextColor(unpack((bucket and v > 0) and COLOR_VALUE or COLOR_ZERO))
     end
   end
 end
@@ -172,10 +182,16 @@ end
 function ns.CreateDisplay()
   if f then return end
   f = W.CreatePanel("NetPlayedDisplay", UIParent, 200, 60)
-  W.ApplyBackdrop(f, 0.6)
+  W.ApplyBackdrop(f, 0.65)
+  if f.SetBackdropBorderColor then f:SetBackdropBorderColor(0.4, 0.4, 0.45, 0.6) end
+  -- Faint light from above instead of a flat background
+  local sheen = f:CreateTexture(nil, "BACKGROUND", nil, 1)
+  sheen:SetPoint("TOPLEFT", 3, -3)
+  sheen:SetPoint("BOTTOMRIGHT", -3, 3)
+  W.SetGradient(sheen, "VERTICAL", { 1, 1, 1, 0 }, { 1, 1, 1, 0.06 })
   f:SetFrameStrata("LOW")
   headLine = f:CreateTexture(nil, "ARTWORK")
-  headLine:SetColorTexture(1, 0.82, 0, 0.25)
+  W.SetGradient(headLine, "HORIZONTAL", { 1, 0.82, 0, 0.4 }, { 1, 0.82, 0, 0 })
   headLine:SetHeight(1)
   W.MakeMovable(f, SavePosition)
   f.canMove = function() return not ns.settings.lockHUD end
@@ -200,6 +216,8 @@ function ns.CreateDisplay()
     GameTooltip:Hide()
   end)
 
+  f:SetScript("OnEnter", function() gear:SetAlpha(GEAR_ALPHA_HOVER) end)
+  f:SetScript("OnLeave", function() gear:SetAlpha(GEAR_ALPHA) end)
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then ns.ToggleMainWindow() end
   end)
