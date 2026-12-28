@@ -25,6 +25,10 @@ section into the new version.
   lost with a click. To delete a character's data for good, use
   `/np delete <name>`.
 
+### Fixed
+- Long times such as "13d 00h 25m" no longer wrap onto the next line in the
+  display: columns now grow with their content.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

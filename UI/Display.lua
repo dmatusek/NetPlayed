@@ -6,8 +6,9 @@ local L, W = ns.L, ns.W
 
 local PAD = 9
 local LINE_H = 15
-local VALUE_W = 64
+local VALUE_W = 64      -- minimum column width; columns grow with their content
 local VALUE_W_PCT = 96
+local COL_GAP = 14
 local GEAR_SIZE = 12
 local GEAR_SPACE = GEAR_SIZE + 4  -- extra width on the right for the gear
 local GEAR_ALPHA = 0          -- only visible while the mouse is over the display
@@ -59,6 +60,36 @@ function ns.ResetDisplayPosition()
   if f then ApplyPosition() end
 end
 
+-- Places the columns by their current widths. Cells are anchored at their right
+-- edge and have no fixed width, so long values never wrap.
+local function ArrangeColumns()
+  local x = PAD + layout.labelW
+  for c = 1, #layout.cols do
+    x = x + layout.widths[c]
+    layout.headers[c]:SetPoint("TOPRIGHT", f, "TOPLEFT", x, -PAD)
+    for r, cells in ipairs(layout.cells) do
+      cells[c]:SetPoint("TOPRIGHT", f, "TOPLEFT", x, layout.rowY[r])
+    end
+  end
+  f:SetWidth(x + PAD + GEAR_SPACE)
+end
+
+-- Widens columns whose content no longer fits. They only shrink again with the
+-- next layout, so the display doesn't jitter while the times tick.
+local function FitColumns()
+  local changed = false
+  for c = 1, #layout.cols do
+    local w = layout.headers[c]:GetStringWidth()
+    for _, cells in ipairs(layout.cells) do w = math.max(w, cells[c]:GetStringWidth()) end
+    w = math.ceil(w) + COL_GAP
+    if w > layout.widths[c] then
+      layout.widths[c] = w
+      changed = true
+    end
+  end
+  if changed then ArrangeColumns() end
+end
+
 function ns.UpdateDisplayLayout()
   if not f then return end
   local s = ns.settings
@@ -92,7 +123,7 @@ function ns.UpdateDisplayLayout()
     i = i + 1
     local fs = FS(i, "GameFontNormalSmall", COLOR_HEADER)
     fs:SetJustifyH("RIGHT")
-    fs:SetWidth(valueW)
+    fs:SetWidth(0)
     fs:SetText((col.key == "level" and atMax) and L.COL_ATMAX or col.label)
     headers[c] = fs
   end
@@ -111,33 +142,31 @@ function ns.UpdateDisplayLayout()
       i = i + 1
       local fs = FS(i, "GameFontHighlightSmall", COLOR_VALUE)
       fs:SetJustifyH("RIGHT")
-      fs:SetWidth(valueW)
+      fs:SetWidth(0)
       cells[c] = fs
     end
     layout.cells[r] = cells
   end
 
-  labelW = math.ceil(labelW) + 6
+  layout.labelW = math.ceil(labelW) + 6
+  layout.headers, layout.widths, layout.rowY = headers, {}, {}
+  for c = 1, #layout.cols do layout.widths[c] = valueW end
   local y = -PAD
   title:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-  for c, fs in ipairs(headers) do
-    fs:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
-  end
   y = y - LINE_H
   headLine:ClearAllPoints()
   headLine:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
   headLine:SetPoint("TOPRIGHT", f, "TOPRIGHT", -PAD - GEAR_SPACE, y)
   y = y - 5
 
-  for _, cells in ipairs(layout.cells) do
+  for r, cells in ipairs(layout.cells) do
     cells.label:SetPoint("TOPLEFT", f, "TOPLEFT", PAD, y)
-    for c = 1, #layout.cols do
-      cells[c]:SetPoint("TOPLEFT", f, "TOPLEFT", PAD + labelW + (c - 1) * valueW, y)
-    end
+    layout.rowY[r] = y
     y = y - LINE_H
   end
 
-  f:SetSize(PAD * 2 + labelW + #layout.cols * valueW + GEAR_SPACE, -y + PAD - 2)
+  f:SetHeight(-y + PAD - 2)
+  ArrangeColumns()
   f:SetScale(s.hudScale or 1)
   ns.UpdateDisplay()
 end
@@ -169,6 +198,7 @@ function ns.UpdateDisplay()
       cell:SetTextColor(unpack((bucket and v > 0) and COLOR_VALUE or COLOR_ZERO))
     end
   end
+  FitColumns()
 end
 
 function ns.UpdateDisplayVisibility()
