@@ -14,21 +14,23 @@ local SCROLLBAR_W = 24
 local win, tabs, pages = nil, {}, {}
 local ov = {} -- widgets of the overview page
 local selectedKey
+local showHidden = false -- group of hidden characters expanded
 
 --------------------------------------------------------------------------------
 -- Helpers
 --------------------------------------------------------------------------------
 
--- List group of a character: its ruleset, or "bank" if flagged by the player.
+-- List group of a character: its ruleset, or "hidden"/"bank" if flagged by the
+-- player.
 local function GroupOf(char)
-  return char.bank and "bank" or char.ruleset or "unknown"
+  return char.hidden and "hidden" or char.bank and "bank" or char.ruleset or "unknown"
 end
 
 local function RulesetName(char)
   return L["RULESET_" .. (char.ruleset or "unknown"):upper()]
 end
 
--- Grouped by ruleset, bank characters last. Within a group: manual order (drag & drop) first,
+-- Grouped by ruleset, then bank and hidden characters. Within a group: manual order (drag & drop) first,
 -- characters not in it yet follow, sorted by played time (the default without
 -- a manual order).
 local function SortedCharKeys()
@@ -58,6 +60,7 @@ local function SortedCharKeys()
   for _, r in ipairs(ns.RULESETS) do AddGroup(r) end
   AddGroup("unknown")
   AddGroup("bank")
+  AddGroup("hidden")
   return grouped
 end
 
@@ -162,7 +165,8 @@ local drag -- { key = dragged key }
 
 -- Splits the sorted keys into groups with their position in the list:
 -- { id, first = index of the first key, count, top = offset of the first
--- row }. Returns the groups and the total height. A single group has no title.
+-- row, titled }. Returns the groups and the total height. A single group has no
+-- title, except the hidden characters: their title expands the group.
 local function CharGroups(keys)
   local groups = {}
   for i, k in ipairs(keys) do
@@ -174,11 +178,15 @@ local function CharGroups(keys)
     end
     g.count = g.count + 1
   end
+  local last = groups[#groups]
+  local regular = #groups - (last and last.id == "hidden" and 1 or 0)
   local y = 0
   for _, g in ipairs(groups) do
-    if #groups > 1 then y = y + GROUP_H end
+    g.titled = regular > 1 or g.id == "hidden"
+    g.collapsed = g.id == "hidden" and not showHidden
+    if g.titled then y = y + GROUP_H end
     g.top = y
-    y = y + g.count * ROW_H
+    if not g.collapsed then y = y + g.count * ROW_H end
   end
   return groups, y
 end
@@ -243,9 +251,12 @@ local function RefreshCharList()
   end
 
   local groups, listHeight = CharGroups(keys)
-  local rowTop = {}
+  local rowTop = {} -- no entry for collapsed rows (always the last ones)
+  ov.hiddenToggle:Hide()
   for i, g in ipairs(groups) do
-    for n = 0, g.count - 1 do rowTop[g.first + n] = g.top + n * ROW_H end
+    if not g.collapsed then
+      for n = 0, g.count - 1 do rowTop[g.first + n] = g.top + n * ROW_H end
+    end
     local title = ov.groupTitles[i]
     if not title then
       title = Text(ov.listContent, "GameFontNormalSmall")
@@ -253,17 +264,31 @@ local function RefreshCharList()
     end
     title:ClearAllPoints()
     title:SetPoint("TOPLEFT", 4, -(g.top - GROUP_H) - 5)
-    title:SetText(g.id == "bank" and L.GROUP_BANK or L["RULESET_" .. g.id:upper()])
-    title:SetShown(#groups > 1)
+    if g.id == "hidden" then
+      title:SetText(string.format("|cff999999%s %s (%d)|r",
+        g.collapsed and "+" or "-", L.GROUP_HIDDEN, g.count))
+      ov.hiddenToggle:ClearAllPoints()
+      ov.hiddenToggle:SetPoint("TOPLEFT", 0, -(g.top - GROUP_H))
+      ov.hiddenToggle:SetPoint("TOPRIGHT", 0, -(g.top - GROUP_H))
+      ov.hiddenToggle:Show()
+    else
+      title:SetText(g.id == "bank" and L.GROUP_BANK or L["RULESET_" .. g.id:upper()])
+    end
+    title:SetShown(g.titled)
   end
   for i = #groups + 1, #ov.groupTitles do ov.groupTitles[i]:Hide() end
 
   local sum = { played = 0, afk = 0 }
-  for i, key in ipairs(keys) do
-    local c = NetPlayedDB.chars[key]
+  for _, c in pairs(NetPlayedDB.chars) do
     sum.played = sum.played + (c.total.played or 0)
     sum.afk = sum.afk + (c.total.afk or 0)
+  end
 
+  local rows = 0
+  for i, key in ipairs(keys) do
+    if not rowTop[i] then break end
+    rows = i
+    local c = NetPlayedDB.chars[key]
     local b = ov.charButtons[i]
     if not b then
       b = CreateFrame("Button", nil, ov.listContent)
@@ -313,7 +338,7 @@ local function RefreshCharList()
     b.hl:SetShown(key == selectedKey)
     b:Show()
   end
-  for i = #keys + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
+  for i = rows + 1, #ov.charButtons do ov.charButtons[i]:Hide() end
   ov.listContent:SetHeight(math.max(1, listHeight))
 
   ov.allLine:SetText(string.format("%s:   %s %s    %s %s    %s %s",
@@ -343,7 +368,7 @@ local function RefreshDetail()
     ov.maxLine:SetText("")
     ov.restBox:Hide()
     ov.avg:SetText("")
-    ov.deleteBtn:Hide()
+    ov.hideBtn:Hide()
     ov.bankCheck:Hide()
     ov.sep:Hide()
     return
@@ -398,7 +423,8 @@ local function RefreshDetail()
   end
   ov.restBox:Show()
   ov.restPicker.Refresh()
-  ov.deleteBtn:SetShown(selectedKey ~= ns.charKey)
+  ov.hideBtn:SetText(char.hidden and L.SHOW_CHAR or L.HIDE_CHAR)
+  ov.hideBtn:SetShown(selectedKey ~= ns.charKey)
   ov.bankCheck:Refresh()
   ov.bankCheck:Show()
   ov.sep:Show()
@@ -500,6 +526,14 @@ local function BuildOverview(page)
   ov.listContent = content
   ov.charButtons = {}
   ov.groupTitles = {}
+  -- Clickable title of the hidden characters' group
+  ov.hiddenToggle = CreateFrame("Button", nil, content)
+  ov.hiddenToggle:SetHeight(GROUP_H)
+  ov.hiddenToggle:SetHighlightTexture("Interface\\Buttons\\UI-Listbox-Highlight2", "ADD")
+  ov.hiddenToggle:SetScript("OnClick", function()
+    showHidden = not showHidden
+    ns.RefreshMainWindow()
+  end)
   ov.dragFrame = CreateFrame("Frame", nil, content)
   ov.dropLine = content:CreateTexture(nil, "OVERLAY")
   ov.dropLine:SetColorTexture(1, 0.82, 0, 0.8)
@@ -525,11 +559,24 @@ local function BuildOverview(page)
   ov.maxLine:SetPoint("TOPLEFT", ov.totals, "BOTTOMLEFT", 0, -6)
   ov.maxLine:SetSpacing(4)
 
-  ov.deleteBtn = W.CreateButton(detail, L.DELETE_CHAR, 130, 20)
-  ov.deleteBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
-  ov.deleteBtn:SetScript("OnClick", function()
-    local char = NetPlayedDB.chars[selectedKey]
-    if char then ns.ShowPopup("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
+  ov.hideBtn = W.CreateButton(detail, L.HIDE_CHAR, 130, 20)
+  ov.hideBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
+  ov.hideBtn:SetScript("OnClick", function()
+    local char = selectedKey and NetPlayedDB.chars[selectedKey]
+    if not char then return end
+    char.hidden = not char.hidden or nil
+    if char.hidden and not showHidden then selectedKey = ns.charKey end
+    ns.RefreshMainWindow()
+  end)
+  ov.hideBtn:HookScript("OnEnter", function(self)
+    GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
+    GameTooltip:SetText(L.HIDE_CHAR)
+    GameTooltip:AddLine(L.HIDE_CHAR_TIP, 1, 1, 1, true)
+    GameTooltip:Show()
+  end)
+  ov.hideBtn:HookScript("OnLeave", function() GameTooltip:Hide() end)
+  ov.hideBtn:HookScript("OnHide", function(self)
+    if GameTooltip:IsOwned(self) then GameTooltip:Hide() end
   end)
 
   ov.bankCheck = W.CreateCheckbox(detail, L.BANK_CHAR,
@@ -622,10 +669,9 @@ function ns.ShowPopup(name, ...)
 end
 
 StaticPopupDialogs["NETPLAYED_DELETE_CHAR"] = {
-  OnAccept = function()
-    if selectedKey and selectedKey ~= ns.charKey then
-      NetPlayedDB.chars[selectedKey] = nil
-      selectedKey = nil
+  OnAccept = function(_, key) -- key = popup data
+    if key and key ~= ns.charKey then
+      NetPlayedDB.chars[key] = nil
       ns.RefreshMainWindow()
     end
   end,

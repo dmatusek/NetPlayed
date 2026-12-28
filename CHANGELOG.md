@@ -9,6 +9,17 @@ section into the new version.
 
 ## [Unreleased]
 
+### Added
+- **Hide characters**: the "Hide character" button moves a character you no
+  longer play to a collapsed "Hidden" group at the end of the list. All its
+  data is kept and its times still count in the totals; its gold does not. You
+  can show it again at any time, and logging in with it does so, too.
+
+### Changed
+- The "Delete character" button is gone, so AFK time and level history can't be
+  lost with a click. To delete a character's data for good, use
+  `/np delete <name>`.
+
 ## [0.7.0] - 2026-12-28
 
 ### Added

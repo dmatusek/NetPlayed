@@ -268,13 +268,14 @@ end
 
 -- Sums the current gold of all characters per ruleset. Characters that have
 -- not logged in since rulesets are recorded end up under "unknown".
+-- Hidden characters don't count: they may no longer exist in the game.
 -- Returns a list of { ruleset, copper }, only rulesets with characters.
 function ns.GoldByRuleset()
   local sums = {}
   for _, c in pairs(NetPlayedDB.chars) do
     local r = c.ruleset or "unknown"
     -- Without a ruleset only recorded gold counts, so a reset clears "unknown".
-    if c.ruleset or c.money then sums[r] = (sums[r] or 0) + (c.money or 0) end
+    if not c.hidden and (c.ruleset or c.money) then sums[r] = (sums[r] or 0) + (c.money or 0) end
   end
   local list = {}
   for _, r in ipairs(ns.RULESETS) do
@@ -288,7 +289,7 @@ end
 -- recorded again, with the ruleset, on their next login.
 function ns.ResetUnknownGold()
   for _, c in pairs(NetPlayedDB.chars) do
-    if not c.ruleset then c.money = nil end
+    if not c.ruleset and not c.hidden then c.money = nil end
   end
 end
 
@@ -427,8 +428,22 @@ local function InitCharacter()
   char.lastSeen = time()
   char.money = GetMoney and GetMoney() or char.money
 
+  char.hidden = nil -- played again
+
   ns.char = char
   ns.charKey = key
+end
+
+-- Permanently removes a character's data after a confirmation
+-- (/np delete First Last; the name is not case sensitive).
+function ns.DeleteCharacter(name)
+  for key, c in pairs(NetPlayedDB.chars) do
+    if name ~= "" and (c.name or key):lower() == name then
+      if key == ns.charKey then return ns.Print(L.DELETE_CURRENT) end
+      return ns.ShowPopup("NETPLAYED_DELETE_CHAR", c.name or key, nil, key)
+    end
+  end
+  ns.Print(L.DELETE_UNKNOWN)
 end
 
 function ns.CurrentLevelRecord()
@@ -838,6 +853,8 @@ SlashCmdList.NETPLAYED = function(msg)
       print(string.format("  %s = %s", src[1], tostring(src[2])))
     end
     print("  Ruleset = " .. tostring(ns.DetectRuleset()))
+  elseif cmd == "delete" then
+    ns.DeleteCharacter(rest)
   elseif cmd == "rested" then
     if ns.PrintRestedDebug then ns.PrintRestedDebug() end
   elseif cmd == "reset" and rest == "session" then
