@@ -19,7 +19,16 @@ local selectedKey
 -- Helpers
 --------------------------------------------------------------------------------
 
--- Grouped by ruleset. Within a group: manual order (drag & drop) first,
+-- List group of a character: its ruleset, or "bank" if flagged by the player.
+local function GroupOf(char)
+  return char.bank and "bank" or char.ruleset or "unknown"
+end
+
+local function RulesetName(char)
+  return L["RULESET_" .. (char.ruleset or "unknown"):upper()]
+end
+
+-- Grouped by ruleset, bank characters last. Within a group: manual order (drag & drop) first,
 -- characters not in it yet follow, sorted by played time (the default without
 -- a manual order).
 local function SortedCharKeys()
@@ -41,13 +50,14 @@ local function SortedCharKeys()
   for _, k in ipairs(rest) do keys[#keys + 1] = k end
 
   local grouped = {}
-  local function AddGroup(ruleset)
+  local function AddGroup(id)
     for _, k in ipairs(keys) do
-      if (chars[k].ruleset or "unknown") == ruleset then grouped[#grouped + 1] = k end
+      if GroupOf(chars[k]) == id then grouped[#grouped + 1] = k end
     end
   end
   for _, r in ipairs(ns.RULESETS) do AddGroup(r) end
   AddGroup("unknown")
+  AddGroup("bank")
   return grouped
 end
 
@@ -150,16 +160,16 @@ local ROW_H = 32
 local GROUP_H = 20
 local drag -- { key = dragged key }
 
--- Splits the sorted keys into ruleset groups with their position in the list:
--- { ruleset, first = index of the first key, count, top = offset of the first
+-- Splits the sorted keys into groups with their position in the list:
+-- { id, first = index of the first key, count, top = offset of the first
 -- row }. Returns the groups and the total height. A single group has no title.
 local function CharGroups(keys)
   local groups = {}
   for i, k in ipairs(keys) do
-    local r = NetPlayedDB.chars[k].ruleset or "unknown"
+    local id = GroupOf(NetPlayedDB.chars[k])
     local g = groups[#groups]
-    if not g or g.ruleset ~= r then
-      g = { ruleset = r, first = i, count = 0 }
+    if not g or g.id ~= id then
+      g = { id = id, first = i, count = 0 }
       groups[#groups + 1] = g
     end
     g.count = g.count + 1
@@ -243,7 +253,7 @@ local function RefreshCharList()
     end
     title:ClearAllPoints()
     title:SetPoint("TOPLEFT", 4, -(g.top - GROUP_H) - 5)
-    title:SetText(L["RULESET_" .. g.ruleset:upper()])
+    title:SetText(g.id == "bank" and L.GROUP_BANK or L["RULESET_" .. g.id:upper()])
     title:SetShown(#groups > 1)
   end
   for i = #groups + 1, #ov.groupTitles do ov.groupTitles[i]:Hide() end
@@ -292,9 +302,14 @@ local function RefreshCharList()
     b.icon:SetShown(coords ~= nil)
     b.name:SetText(string.format("%s%s|r  |cff999999%d|r",
       ClassColorCode(c.class), c.name or key, c.level or 0))
-    b.sub:SetText(string.format("%s  |  %s %s",
-      ns.FormatTime(c.total.played), L.SHORT_AFK, ns.FormatTime(c.total.afk)))
-    b.rest:SetText(ns.FormatRested(c) or "")
+    if c.bank then
+      b.sub:SetText(RulesetName(c) .. "  |  " .. (c.money and ns.FormatMoney(c.money) or "-"))
+      b.rest:SetText("")
+    else
+      b.sub:SetText(string.format("%s  |  %s %s",
+        ns.FormatTime(c.total.played), L.SHORT_AFK, ns.FormatTime(c.total.afk)))
+      b.rest:SetText(ns.FormatRested(c) or "")
+    end
     b.hl:SetShown(key == selectedKey)
     b:Show()
   end
@@ -329,6 +344,7 @@ local function RefreshDetail()
     ov.restBox:Hide()
     ov.avg:SetText("")
     ov.deleteBtn:Hide()
+    ov.bankCheck:Hide()
     ov.sep:Hide()
     return
   end
@@ -383,6 +399,8 @@ local function RefreshDetail()
   ov.restBox:Show()
   ov.restPicker.Refresh()
   ov.deleteBtn:SetShown(selectedKey ~= ns.charKey)
+  ov.bankCheck:Refresh()
+  ov.bankCheck:Show()
   ov.sep:Show()
 
   local cols = LevelColumns()
@@ -513,6 +531,19 @@ local function BuildOverview(page)
     local char = NetPlayedDB.chars[selectedKey]
     if char then ns.ShowPopup("NETPLAYED_DELETE_CHAR", char.name or selectedKey) end
   end)
+
+  ov.bankCheck = W.CreateCheckbox(detail, L.BANK_CHAR,
+    function()
+      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      return c and c.bank
+    end,
+    function(on)
+      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      if c then c.bank = on or nil; ns.RefreshMainWindow() end
+    end, L.BANK_CHAR_TIP)
+  ov.bankCheck:SetSize(20, 20)
+  ov.bankCheck:SetPoint("TOPRIGHT", detail, "TOPRIGHT",
+    -math.ceil(ov.bankCheck.label:GetStringWidth()) - 4, -23)
 
   -- rested XP (estimate for logged out characters) + "Well Rested" rank
   -- (framed strip so it stands apart from the played-time numbers)

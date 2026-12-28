@@ -9,6 +9,12 @@ section into the new version.
 
 ## [Unreleased]
 
+### Added
+- **Bank characters**: tick "Bank character" in a character's details to move
+  it to its own "Bank" group at the end of the list, which shows ruleset and
+  gold instead of times. Everything is still tracked, and unticking it moves
+  the character back.
+
 ### Changed
 - **New look**: the window now looks like the game's own panels, with a metal
   frame, a solid background and tabs at the bottom.

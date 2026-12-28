@@ -106,7 +106,8 @@ the talent rank discards the measured values. Logic: `Rested.lua`.
   - **Characters**: all characters with total and AFK time on the left, the sum
     over all characters and the gold per ruleset (Normal, PvP, RP, ...) on
     top; characters are grouped by ruleset, drag
-    one to change the order within its group (default: by played time). On the right a per-level table,
+    one to change the order within its group (default: by played time).
+    Characters marked as bank character get their own group at the end. On the right a per-level table,
     newest level first, with played, net, AFK, further enabled categories and the
     date the level was finished. Column headers and a sum line stay fixed while
     scrolling. Below it the average per finished level. For level 60
