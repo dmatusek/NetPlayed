@@ -9,6 +9,8 @@ section into the new version.
 
 ## [Unreleased]
 
+## [0.8.1] - 2026-12-29
+
 ### Changed
 - Internal changes only, nothing new for players.
 
@@ -144,7 +146,8 @@ First release.
 - Slash commands `/np` and `/netplayed`.
 - English and German localization.
 
-[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.8.0...HEAD
+[Unreleased]: https://github.com/dmatusek/NetPlayed/compare/v0.8.1...HEAD
+[0.8.1]: https://github.com/dmatusek/NetPlayed/compare/v0.8.0...v0.8.1
 [0.8.0]: https://github.com/dmatusek/NetPlayed/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/dmatusek/NetPlayed/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/dmatusek/NetPlayed/compare/v0.5.0...v0.6.0
