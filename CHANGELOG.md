@@ -9,6 +9,9 @@ section into the new version.
 
 ## [Unreleased]
 
+### Changed
+- Internal changes only, nothing new for players.
+
 ## [0.8.0] - 2026-12-29
 
 ### Added
