@@ -34,9 +34,9 @@ end
 -- characters not in it yet follow, sorted by played time (the default without
 -- a manual order).
 local function SortedCharKeys()
-  local chars = NetPlayedDB.chars
+  local chars = ns.ViewDB().chars
   local keys, seen = {}, {}
-  for _, k in ipairs(NetPlayedDB.charOrder or {}) do
+  for _, k in ipairs(ns.ViewDB().charOrder or {}) do
     if chars[k] and not seen[k] then
       keys[#keys + 1] = k
       seen[k] = true
@@ -170,7 +170,7 @@ local drag -- { key = dragged key }
 local function CharGroups(keys)
   local groups = {}
   for i, k in ipairs(keys) do
-    local id = GroupOf(NetPlayedDB.chars[k])
+    local id = GroupOf(ns.ViewDB().chars[k])
     local g = groups[#groups]
     if not g or g.id ~= id then
       g = { id = id, first = i, count = 0 }
@@ -238,7 +238,7 @@ local function StopDrag(button)
     table.remove(keys, from)
     if slot > from then slot = slot - 1 end
     table.insert(keys, slot + 1, drag.key)
-    NetPlayedDB.charOrder = keys
+    ns.ViewDB().charOrder = keys
   end
   drag = nil
   ns.RefreshMainWindow()
@@ -246,8 +246,8 @@ end
 
 local function RefreshCharList()
   local keys = SortedCharKeys()
-  if not selectedKey or not NetPlayedDB.chars[selectedKey] then
-    selectedKey = ns.charKey or keys[1]
+  if not selectedKey or not ns.ViewDB().chars[selectedKey] then
+    selectedKey = ns.ViewKey() or keys[1]
   end
 
   local groups, listHeight = CharGroups(keys)
@@ -279,7 +279,7 @@ local function RefreshCharList()
   for i = #groups + 1, #ov.groupTitles do ov.groupTitles[i]:Hide() end
 
   local sum = { played = 0, afk = 0 }
-  for _, c in pairs(NetPlayedDB.chars) do
+  for _, c in pairs(ns.ViewDB().chars) do
     sum.played = sum.played + (c.total.played or 0)
     sum.afk = sum.afk + (c.total.afk or 0)
   end
@@ -288,7 +288,7 @@ local function RefreshCharList()
   for i, key in ipairs(keys) do
     if not rowTop[i] then break end
     rows = i
-    local c = NetPlayedDB.chars[key]
+    local c = ns.ViewDB().chars[key]
     local b = ov.charButtons[i]
     if not b then
       b = CreateFrame("Button", nil, ov.listContent)
@@ -357,7 +357,7 @@ local function RefreshCharList()
 end
 
 local function RefreshDetail()
-  local char = selectedKey and NetPlayedDB.chars[selectedKey]
+  local char = selectedKey and ns.ViewDB().chars[selectedKey]
   PoolReset(ov.headPool)
   PoolReset(ov.pool)
   StripeReset()
@@ -424,7 +424,7 @@ local function RefreshDetail()
   ov.restBox:Show()
   ov.restPicker.Refresh()
   ov.hideBtn:SetText(char.hidden and L.SHOW_CHAR or L.HIDE_CHAR)
-  ov.hideBtn:SetShown(selectedKey ~= ns.charKey)
+  ov.hideBtn:SetShown(selectedKey ~= ns.ViewKey())
   ov.bankCheck:Refresh()
   ov.bankCheck:Show()
   ov.sep:Show()
@@ -562,10 +562,10 @@ local function BuildOverview(page)
   ov.hideBtn = W.CreateButton(detail, L.HIDE_CHAR, 130, 20)
   ov.hideBtn:SetPoint("TOPRIGHT", detail, "TOPRIGHT", 0, 0)
   ov.hideBtn:SetScript("OnClick", function()
-    local char = selectedKey and NetPlayedDB.chars[selectedKey]
+    local char = selectedKey and ns.ViewDB().chars[selectedKey]
     if not char then return end
     char.hidden = not char.hidden or nil
-    if char.hidden and not showHidden then selectedKey = ns.charKey end
+    if char.hidden and not showHidden then selectedKey = ns.ViewKey() end
     ns.RefreshMainWindow()
   end)
   ov.hideBtn:HookScript("OnEnter", function(self)
@@ -581,11 +581,11 @@ local function BuildOverview(page)
 
   ov.bankCheck = W.CreateCheckbox(detail, L.BANK_CHAR,
     function()
-      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      local c = selectedKey and ns.ViewDB().chars[selectedKey]
       return c and c.bank
     end,
     function(on)
-      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      local c = selectedKey and ns.ViewDB().chars[selectedKey]
       if c then c.bank = on or nil; ns.RefreshMainWindow() end
     end, L.BANK_CHAR_TIP)
   ov.bankCheck:SetSize(20, 20)
@@ -608,11 +608,11 @@ local function BuildOverview(page)
   for r = 0, ns.WELL_RESTED_MAX do rankOpts[#rankOpts + 1] = { value = r, text = tostring(r) } end
   ov.restPicker = W.CreatePicker(ov.restBox, 56, rankOpts,
     function()
-      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      local c = selectedKey and ns.ViewDB().chars[selectedKey]
       return c and c.wellRested or 0
     end,
     function(r)
-      local c = selectedKey and NetPlayedDB.chars[selectedKey]
+      local c = selectedKey and ns.ViewDB().chars[selectedKey]
       if c then ns.SetWellRested(c, r); ns.RefreshMainWindow() end
     end)
   ov.restPicker:SetPoint("RIGHT", -8, 0)
@@ -670,8 +670,8 @@ end
 
 StaticPopupDialogs["NETPLAYED_DELETE_CHAR"] = {
   OnAccept = function(_, key) -- key = popup data
-    if key and key ~= ns.charKey then
-      NetPlayedDB.chars[key] = nil
+    if key and key ~= ns.ViewKey() then
+      ns.ViewDB().chars[key] = nil
       ns.RefreshMainWindow()
     end
   end,

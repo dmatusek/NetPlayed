@@ -107,6 +107,7 @@ local function CopyDefaults(src, dst)
   end
   return dst
 end
+ns.CopyDefaults = CopyDefaults
 
 -- Calls a state API defensively. Newer clients may return "secret" values in
 -- restricted contexts; testing those can throw, so treat any error as false.
@@ -272,7 +273,7 @@ end
 -- Returns a list of { ruleset, copper }, only rulesets with characters.
 function ns.GoldByRuleset()
   local sums = {}
-  for _, c in pairs(NetPlayedDB.chars) do
+  for _, c in pairs(ns.ViewDB().chars) do
     local r = c.ruleset or "unknown"
     -- Without a ruleset only recorded gold counts, so a reset clears "unknown".
     if not c.hidden and (c.ruleset or c.money) then sums[r] = (sums[r] or 0) + (c.money or 0) end
@@ -288,7 +289,7 @@ end
 -- Forgets the stored gold of characters without a known ruleset. It is
 -- recorded again, with the ruleset, on their next login.
 function ns.ResetUnknownGold()
-  for _, c in pairs(NetPlayedDB.chars) do
+  for _, c in pairs(ns.ViewDB().chars) do
     if not c.ruleset and not c.hidden then c.money = nil end
   end
 end
@@ -437,9 +438,9 @@ end
 -- Permanently removes a character's data after a confirmation
 -- (/np delete First Last; the name is not case sensitive).
 function ns.DeleteCharacter(name)
-  for key, c in pairs(NetPlayedDB.chars) do
+  for key, c in pairs(ns.ViewDB().chars) do
     if name ~= "" and (c.name or key):lower() == name then
-      if key == ns.charKey then return ns.Print(L.DELETE_CURRENT) end
+      if key == ns.ViewKey() then return ns.Print(L.DELETE_CURRENT) end
       return ns.ShowPopup("NETPLAYED_DELETE_CHAR", c.name or key, nil, key)
     end
   end
@@ -456,8 +457,9 @@ end
 --------------------------------------------------------------------------------
 
 function ns.ResetSession()
-  ns.session = NewBucket()
-  ns.session.start = time()
+  local session = NewBucket()
+  session.start = time()
+  ns.SetViewSession(session)
   if ns.UpdateDisplay then ns.UpdateDisplay() end
 end
 
@@ -608,7 +610,7 @@ local function OnMoneyChanged()
   lastMoney = money
   if delta == 0 then return end
 
-  if ns.settings.goldIgnoreMailTrade
+  if NetPlayedDB.settings.goldIgnoreMailTrade
      and (mailOrTradeOpen or GetTime() < ignoreMoneyUntil) then
     return
   end
@@ -795,9 +797,9 @@ end)
 --------------------------------------------------------------------------------
 
 function ns.PrintSummary()
-  local char = ns.char
+  local char = ns.ViewChar()
   if not char then return end
-  local rec = ns.CurrentLevelRecord()
+  local rec = ns.ViewLevelRecord()
   ns.Print(string.format(L.SUMMARY_HEAD, char.name, char.level))
   for _, row in ipairs(ns.ROWS) do
     if ns.settings.rows[row.key] then
@@ -861,6 +863,8 @@ SlashCmdList.NETPLAYED = function(msg)
     ns.ResetSession()
   elseif cmd == "reset" and rest == "hud" then
     ns.ResetDisplayPosition()
+  elseif cmd == "demo" then
+    ns.ToggleDemo() -- for screenshots, deliberately not in the help
   else
     for _, line in ipairs(L.HELP) do print(line) end
   end
@@ -882,7 +886,7 @@ function NetPlayed_OnAddonCompartmentEnter(_, menuButton)
   if not GameTooltip then return end
   GameTooltip:SetOwner(menuButton or UIParent, "ANCHOR_LEFT")
   GameTooltip:AddLine(L.ADDON_NAME)
-  local char, rec = ns.char, ns.CurrentLevelRecord()
+  local char, rec = ns.ViewChar(), ns.ViewLevelRecord()
   if char and rec then
     GameTooltip:AddDoubleLine(L.ROW_PLAYED, ns.FormatTime(char.total.played), 1, 1, 1, 1, 1, 1)
     GameTooltip:AddDoubleLine(L.ROW_AFK, ns.FormatTime(char.total.afk), 1, 1, 1, 1, 1, 1)

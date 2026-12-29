@@ -23,7 +23,9 @@ local function OnDragUpdate()
 end
 
 function ns.UpdateMinimapButton()
-  if btn then btn:SetShown(ns.settings.minimap.show) end
+  if not btn then return end
+  UpdatePosition()
+  btn:SetShown(ns.settings.minimap.show)
 end
 
 function ns.CreateMinimapButton()
@@ -66,6 +68,5 @@ function ns.CreateMinimapButton()
   end)
   btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
-  UpdatePosition()
   ns.UpdateMinimapButton()
 end

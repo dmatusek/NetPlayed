@@ -88,6 +88,7 @@ function ns.RestedInfo(char)
     resting = s.resting
     local hours = math.max(0, (time() - s.t) / 3600)
     pct = s.pct + hours * ns.RestedRate(char, resting)
+    live = char == ns.ViewChar() -- demo mode: the character "being played"
   end
   if not live then pct = math.min(pct, cap) end
   local toFull = 0

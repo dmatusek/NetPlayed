@@ -45,7 +45,8 @@ local function SavePosition()
   ns.settings.hudPos = { point, relPoint, x, y }
 end
 
-local function ApplyPosition()
+function ns.ApplyDisplayPosition()
+  if not f then return end
   f:ClearAllPoints()
   local p = ns.settings.hudPos
   if p then
@@ -57,7 +58,7 @@ end
 
 function ns.ResetDisplayPosition()
   ns.settings.hudPos = nil
-  if f then ApplyPosition() end
+  ns.ApplyDisplayPosition()
 end
 
 -- Places the columns by their current widths. Cells are anchored at their right
@@ -100,7 +101,8 @@ function ns.UpdateDisplayLayout()
     if s.rows[row.key] then table.insert(layout.rows, row) end
   end
   -- "To 60" only exists at max level; there the level column is "At 60".
-  local atMax = ns.char and (ns.char.level or 0) >= ns.MAX_LEVEL
+  local char = ns.ViewChar()
+  local atMax = char and (char.level or 0) >= ns.MAX_LEVEL
   for _, col in ipairs(ns.COLUMNS) do
     if s.columns[col.key] and (col.key ~= "tomax" or atMax) then
       table.insert(layout.cols, col)
@@ -172,10 +174,11 @@ function ns.UpdateDisplayLayout()
 end
 
 local function BucketFor(colKey)
-  if colKey == "level" then return ns.CurrentLevelRecord()
-  elseif colKey == "tomax" then return (ns.MaxLevelBuckets(ns.char))
-  elseif colKey == "total" then return ns.char and ns.char.total
-  else return ns.session end
+  local char = ns.ViewChar()
+  if colKey == "level" then return ns.ViewLevelRecord()
+  elseif colKey == "tomax" then return (ns.MaxLevelBuckets(char))
+  elseif colKey == "total" then return char and char.total
+  else return ns.ViewSession() end
 end
 
 function ns.UpdateDisplay()
@@ -251,7 +254,7 @@ function ns.CreateDisplay()
   f:SetScript("OnMouseUp", function(_, button)
     if button == "RightButton" then ns.ToggleMainWindow() end
   end)
-  ApplyPosition()
+  ns.ApplyDisplayPosition()
   ns.UpdateDisplayLayout()
   ns.UpdateDisplayVisibility()
 end
