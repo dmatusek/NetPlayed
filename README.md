@@ -15,7 +15,7 @@ categories plus gold earned and spent.
 ## Screenshots
 
 <p>
-  <img src="media/screenshots/window.png" alt="Compact display with level, total and session times" width="348">
+  <img src="media/screenshots/window.png" alt="Compact display with level, total and session times" width="410">
 </p>
 <p>
   <img src="media/screenshots/characters.png" alt="Characters tab with per-level table" width="720">
