@@ -13,6 +13,7 @@
 - **Rested forecast for your alts**: see which character is worth logging in, including the "Well Rested" legacy talent
 - **All characters at a glance**: total played and AFK time across your account, gold per ruleset (Normal, PvP, RP), grouped by ruleset and in your own order (drag & drop)
 - **Bank characters**: flag them to keep them in their own group, showing ruleset and gold
+- **Hide characters** you no longer play: their data is kept and their times still count
 - **Exact /played sync** with the server at login and on level up, without chat spam
 - **Fully configurable**: choose which rows and columns to show, display and window scale
 - **Languages**: English, German, French, Russian
